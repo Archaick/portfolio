@@ -89,6 +89,15 @@ export const partnerships = [
   },
 ]
 
+// Field work and travel, shown in the "On the ground" carousel. Photos live in
+// src/assets/journey/<img>.webp (cropped and compressed, ~1000px wide).
+export const journey = [
+  { img: 'uir-visit', title: 'Official visit, Universitas Islam Riau', place: 'Pekanbaru, Indonesia', when: 'January 2026', alt: 'Saeed with a visiting delegation in front of the Universitas Islam Riau campus banner' },
+  { img: 'sanabil-meeting', title: 'Partnership meeting with Alnpaa', titleAr: 'مؤسسة النبأ العظيم', place: '', when: '', alt: 'Saeed seated with the Alnpaa delegation and foundation leaders in a meeting room' },
+  { img: 'qurban-1', title: 'Meat distribution for families in need', place: 'Widows, orphan families and low-income households · Jonggol, Bogor', when: '', alt: 'Volunteers handing packed meat to women from local families' },
+  { img: 'qurban-2', title: 'Serving the community, one line at a time', place: 'Widows, orphan families and low-income households · Jonggol, Bogor', when: '', alt: 'A volunteer in an Al-Hijaz vest passing meat packages to a resident' },
+]
+
 export const experience = [
   { role: 'Web Developer & International Relations Coordinator', org: 'Markaz Tadarus Indonesia', when: '2025 – now', where: 'Jakarta' },
   { role: 'Co-founder & sole developer', org: 'JISR', when: '', where: 'Online' }, // TODO: confirm start year

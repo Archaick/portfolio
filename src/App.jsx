@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef } from 'react'
 import Hero from './Hero'
 import DustField from './DustField'
 import StarField from './StarField'
+import Journey from './Journey'
 import {
   education, experience, languages, partnerships, profile, projects, skills, smallBuilds,
 } from './content'
@@ -91,7 +92,7 @@ function Project({ p, index }) {
 }
 
 // Each block below the hero rises gently into view the first time it is scrolled to.
-const REVEAL = 'main .section-lede, .project-text, .project > .demo, .project > .frame, .partners li, .two-col > div, .contact .actions'
+const REVEAL = 'main .section-lede, .project-text, .project > .demo, .project > .frame, .partners li, .journey, .two-col > div, .contact .actions'
 
 function useReveal() {
   useEffect(() => {
@@ -253,6 +254,15 @@ export default function App() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section id="journey" className="section">
+          <h2>On the ground</h2>
+          <p className="section-lede">
+            Away from the screen: visits to universities, meetings with partners and
+            community work across Indonesia.
+          </p>
+          <Journey />
         </section>
 
         <section className="section two-col">

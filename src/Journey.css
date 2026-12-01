@@ -1,0 +1,126 @@
+/* ---------- On the ground: coverflow of field photos ----------
+   Photos float in the dark like panels catching starlight. The front one is sharp and lit;
+   the others turn away, sink back and dim. Each card is placed from two numbers set inline:
+   --o (signed distance from the front, fractional while dragging) and --a (its size). */
+.journey { position: relative; }
+/* the outer photos dissolve into space instead of being cut off by the screen edge */
+.jr-stage {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.jr-stage {
+  position: relative;
+  height: clamp(250px, 40vw, 430px);
+  perspective: 1500px;
+  perspective-origin: 50% 45%;
+  touch-action: pan-y; /* horizontal swipes drive the carousel, vertical ones still scroll */
+  cursor: grab;
+  user-select: none;
+  outline: none;
+  margin: 0 auto;
+}
+.jr-stage.dragging { cursor: grabbing; }
+.jr-stage:focus-visible { outline: 2px solid var(--light); outline-offset: 10px; border-radius: 18px; }
+
+.jr-card {
+  --w: min(58%, 600px);
+  position: absolute;
+  top: 50%; left: 50%;
+  width: var(--w);
+  aspect-ratio: 3 / 2;
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: var(--bg-2);
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.95);
+  transform:
+    translate(-50%, -50%)
+    translateX(calc(var(--o) * 58%))
+    translateZ(calc(var(--a) * -360px))
+    rotateY(calc(var(--o) * -38deg))
+    scale(calc(1 - min(var(--a), 2) * 0.1));
+  filter: brightness(calc(1 - min(var(--a), 2) * 0.32)) saturate(calc(1 - min(var(--a), 2) * 0.25));
+  transition: transform 0.7s cubic-bezier(0.22, 0.8, 0.25, 1), filter 0.7s ease, opacity 0.4s ease, box-shadow 0.7s ease;
+  will-change: transform;
+}
+.jr-stage.dragging .jr-card { transition: none; }
+/* wrapping from one end to the other: appear there, fading in, rather than crossing the stage */
+.jr-card.jump { transition: opacity 0.4s ease; animation: jr-appear 0.5s ease both; }
+@keyframes jr-appear { from { opacity: 0; } to { opacity: 1; } }
+.jr-card img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+/* the front photo catches the starlight: a pale rim and a soft halo */
+.jr-card.is-front {
+  border-color: rgba(223, 231, 255, 0.35);
+  box-shadow:
+    0 0 0 1px rgba(223, 231, 255, 0.08),
+    0 30px 90px -30px rgba(150, 170, 255, 0.35),
+    0 50px 100px -40px rgba(0, 0, 0, 0.95);
+}
+/* a thin sheen across the glass of the front photo */
+.jr-card::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.10), transparent 35%, transparent 70%, rgba(255, 255, 255, 0.04));
+  opacity: 0; transition: opacity 0.7s ease;
+}
+.jr-card.is-front::after { opacity: 1; }
+.jr-card:not(.is-front) { cursor: pointer; }
+
+.jr-caption { text-align: center; margin-top: 34px; min-height: 104px; }
+.jr-count {
+  font-size: 0.75rem; letter-spacing: 0.2em; color: var(--light-dim); margin: 0 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.jr-caption h3 {
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  animation: jr-rise 0.6s ease both;
+}
+.jr-place { color: var(--muted); margin: 8px 0 0; font-size: 0.95rem; }
+.jr-ar { color: var(--light-dim); margin: 8px 0 0; font-size: 1.15rem; line-height: 1.5; }
+@keyframes jr-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.jr-controls { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 18px; }
+.jr-btn {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  color: var(--text); font: inherit; font-size: 1.1rem; cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.jr-btn:hover { border-color: rgba(255, 255, 255, 0.32); background: rgba(255, 255, 255, 0.08); }
+.jr-btn:active { transform: scale(0.95); }
+.jr-btn:focus-visible { outline: 2px solid var(--light); outline-offset: 3px; }
+
+.jr-dots { display: flex; gap: 8px; }
+.jr-dots button {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22); cursor: pointer;
+  transition: width 0.35s ease, background 0.35s ease;
+}
+.jr-dots button.on { width: 26px; background: var(--light); }
+.jr-dots button:focus-visible { outline: 2px solid var(--light); outline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .jr-stage { height: clamp(220px, 62vw, 340px); }
+  .jr-card {
+    --w: 78%;
+    transform:
+      translate(-50%, -50%)
+      translateX(calc(var(--o) * 52%))
+      translateZ(calc(var(--a) * -320px))
+      rotateY(calc(var(--o) * -34deg))
+      scale(calc(1 - min(var(--a), 2) * 0.1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-card, .jr-card::after { transition: opacity 0.3s ease; }
+  .jr-caption h3 { animation: none; }
+}
