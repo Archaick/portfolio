@@ -205,6 +205,26 @@ function IntroPicker() {
   )
 }
 
+// The full-screen layer the opening animations reveal the hero through (styled in Intro.css;
+// it only shows while <html> has the `intro` class).
+function IntroVeil() {
+  return (
+    <div className="intro-veil" aria-hidden="true">
+      <svg>
+        <filter id="ink-rough" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="3" seed="7" />
+          <feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      <div className="iv-cover" />
+      <div className="iv-rim" />
+      <div className="iv-band" />
+      <div className="iv-stream" />
+      <div className="iv-ring" />
+    </div>
+  )
+}
+
 export default function App() {
   useReveal()
   useScrollVar()
@@ -214,6 +234,7 @@ export default function App() {
       <div className="aurora" aria-hidden="true"><div className="aurora-spin"><i /><i /><i /><i /></div></div>
       <div className="grain" aria-hidden="true" />
       <IntroPicker />
+      <IntroVeil />
       <Hero />
       <main>
         <Impact />

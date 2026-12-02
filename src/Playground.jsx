@@ -219,8 +219,6 @@ export default function Playground({ children }) {
         </span>
       ))}
       <span key={`orb-${round}`} className="pg-orb" ref={orb} aria-hidden="true" />
-      <span className="pg-pour" aria-hidden="true" />
-      <span className="pg-splash" aria-hidden="true" />
       <button type="button" className="pg-again" onClick={() => setRound((n) => n + 1)}>
         ↻ Drop again
       </button>
