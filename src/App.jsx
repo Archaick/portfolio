@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import Hero from './Hero'
 import Impact from './Impact'
-import { INTROS } from './intro'
 import Journey from './Journey'
 import {
   education, experience, languages, partnerships, profile, projects, skills, smallBuilds,
@@ -192,33 +191,12 @@ function useTilt(selector) {
   }, [selector])
 }
 
-// Local preview only: switch between the opening animations and replay them.
-function IntroPicker() {
-  if (!import.meta.env.DEV) return null
-  const cur = new URLSearchParams(window.location.search).get('intro')
-  return (
-    <nav className="intro-picker" aria-label="Preview opening animation">
-      <span>Intro</span>
-      {INTROS.map((n) => <a key={n} href={`?intro=${n}`} className={cur === n ? 'on' : ''}>{n}</a>)}
-      <a href="?" className={!cur ? 'on' : ''}>none</a>
-    </nav>
-  )
-}
-
-// The full-screen layer the opening animations reveal the hero through (styled in Intro.css;
+// The full-screen layer the opening pour reveals the hero through (styled in Intro.css;
 // it only shows while <html> has the `intro` class).
 function IntroVeil() {
   return (
     <div className="intro-veil" aria-hidden="true">
-      <svg>
-        <filter id="ink-rough" x="-20%" y="-20%" width="140%" height="140%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="3" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
       <div className="iv-cover" />
-      <div className="iv-rim" />
-      <div className="iv-band" />
       <div className="iv-stream" />
       <div className="iv-ring" />
     </div>
@@ -233,7 +211,6 @@ export default function App() {
     <>
       <div className="aurora" aria-hidden="true"><div className="aurora-spin"><i /><i /><i /><i /></div></div>
       <div className="grain" aria-hidden="true" />
-      <IntroPicker />
       <IntroVeil />
       <Hero />
       <main>

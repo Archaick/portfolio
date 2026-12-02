@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { tiles } from './content'
 import './Playground.css'
-import { tileDelay } from './intro'
+import { afterIntro } from './intro'
 
 // A glass box in the hero where Saeed's skills fall in as physical tiles, tumble and pile up,
 // then a glowing orb drops in and knocks them about. Visitors can grab, throw and stack any
@@ -140,7 +140,7 @@ export default function Playground({ children }) {
       let raf = 0
       let last = 0
       let visible = false
-      let started = tileDelay() === 0
+      let started = false
       const loop = (t) => {
         raf = 0
         const dt = Math.min(1000 / 30, last ? t - last : 1000 / 60)
@@ -152,7 +152,8 @@ export default function Playground({ children }) {
         else last = 0
       }
       const wake = () => { if (started && visible && !raf) raf = requestAnimationFrame(loop) }
-      if (!started) setTimeout(() => { started = true; wake() }, tileDelay())
+      // wait for the opening pour to clear, so the tiles fall onto a fully shown hero
+      afterIntro(() => { if (alive) { started = true; wake() } })
       const io = new IntersectionObserver(([e]) => {
         visible = e.isIntersecting
         if (visible) wake()

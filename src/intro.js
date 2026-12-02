@@ -1,43 +1,47 @@
-// Opening animation for the hero. Three candidates are being compared:
-//   fill — a wave of liquid light rises up the whole screen, revealing the hero behind it
-//   pour — a stream of light falls onto the page and its splash spreads over the whole hero
-//   ink  — an ink drop blooms and spreads across the screen, uncovering the hero
-// Each is one full-screen layer (IntroVeil) over the hero; the tiles drop once it clears.
-// Chosen with ?intro=fill|pour|ink (local preview has a picker). It plays once, a click or
-// Esc skips it, and it never plays with reduced motion.
-export const INTROS = ['fill', 'pour', 'ink']
-const LENGTH = { fill: 1700, pour: 1900, ink: 1800 }
+// Opening animation for the hero ("pour"): a stream of light falls onto the page and its
+// splash spreads until the whole hero is uncovered. One full-screen layer (IntroVeil in
+// App.jsx, styled in Intro.css) does all of it.
+//
+// It never holds anyone up: it plays once per visit (not on every reload or page return),
+// any click, tap, scroll or key skips it, and it never plays with reduced motion.
+// ?intro in the address forces it to play again (handy for checking it).
+const LENGTH = 3000 // keep in step with Intro.css
+const SEEN = 'intro-seen'
+let done = true
+const waiting = []
 
-export function introName() {
-  if (typeof window === 'undefined') return null
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null
-  const q = new URLSearchParams(window.location.search).get('intro')
-  return INTROS.includes(q) ? q : null
+function shouldPlay() {
+  if (typeof window === 'undefined') return false
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
+  if (new URLSearchParams(window.location.search).has('intro')) return true
+  try { return !sessionStorage.getItem(SEEN) } catch { return true }
 }
 
-// Puts `intro intro-<name>` on <html> for the length of the animation.
+// Puts `intro` on <html> for the length of the animation.
 export function startIntro() {
-  const name = introName()
-  if (!name) return null
+  if (!shouldPlay()) return false
+  try { sessionStorage.setItem(SEEN, '1') } catch { /* private mode: just play */ }
+  done = false
   const html = document.documentElement
-  html.classList.add('intro', `intro-${name}`)
+  html.classList.add('intro')
+  const skips = ['pointerdown', 'keydown', 'wheel', 'touchmove']
+  let timer = 0
   const end = () => {
-    html.classList.remove('intro', `intro-${name}`)
-    window.removeEventListener('keydown', onKey)
-    window.removeEventListener('pointerdown', end)
+    if (done) return
+    done = true
+    clearTimeout(timer)
+    html.classList.remove('intro')
+    skips.forEach((e) => window.removeEventListener(e, end))
+    waiting.splice(0).forEach((fn) => fn())
   }
-  const onKey = (e) => { if (e.key === 'Escape') end() }
-  window.addEventListener('keydown', onKey)
-  window.addEventListener('pointerdown', end, { once: true })
-  setTimeout(end, LENGTH[name])
-  return name
+  skips.forEach((e) => window.addEventListener(e, end, { passive: true }))
+  timer = setTimeout(end, LENGTH)
+  return true
 }
 
-// How long the physics should wait before dropping the tiles, so they arrive at the right beat.
-export function tileDelay() {
-  const c = document.documentElement.classList
-  if (c.contains('intro-pour')) return 1000
-  if (c.contains('intro-fill')) return 1000
-  if (c.contains('intro-ink')) return 900
-  return 0
+// Runs fn once the intro has cleared (straight away if there is none). The hero's skill
+// tiles wait on this, so the two animations never run at the same time.
+export function afterIntro(fn) {
+  if (done) fn()
+  else waiting.push(fn)
 }
