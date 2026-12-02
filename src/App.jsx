@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import Hero from './Hero'
 import Impact from './Impact'
 import Journey from './Journey'
@@ -55,8 +55,23 @@ function BrowserFrame({ host, name }) {
 }
 
 function Project({ p, index }) {
+  // on phones the story folds away behind "Details" so each project stays short
+  const [open, setOpen] = useState(false)
+  // the scroll-in state lives in React (not added from outside), so re-renders keep it
+  const ref = useRef(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !('IntersectionObserver' in window)) { setSeen(true); return undefined }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setSeen(true); io.disconnect() }
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const cls = ['project', index % 2 && 'flip', open && 'open', 'reveal', seen && 'in'].filter(Boolean).join(' ')
   return (
-    <article className={`project ${index % 2 ? 'flip' : ''}`} id={p.id}>
+    <article ref={ref} className={cls} id={p.id}>
       <div className="project-text">
         <p className="eyebrow">{p.flag}</p>
         <h3>{p.name}</h3>
@@ -69,20 +84,33 @@ function Project({ p, index }) {
           </div>
         )}
 
-        <h4>The problem</h4>
-        <p>{p.problem}</p>
-        <h4>What I built</h4>
-        <ul className="ticks">
-          {p.built.map((b) => <li key={b}>{b}</li>)}
-        </ul>
-        <ul className="chips">
-          {p.stack.map((s) => <li key={s}>{s}</li>)}
-        </ul>
-        {p.url && (
-          <a className="btn btn-light" href={p.url} target="_blank" rel="noreferrer">
-            Visit live ↗
-          </a>
-        )}
+        <div className="details" id={`${p.id}-details`}>
+          <div>
+            <h4>The problem</h4>
+            <p>{p.problem}</p>
+            <h4>What I built</h4>
+            <ul className="ticks">
+              {p.built.map((b) => <li key={b}>{b}</li>)}
+            </ul>
+          </div>
+        </div>
+
+        <div className="project-actions">
+          {p.url && (
+            <a className="btn btn-light" href={p.url} target="_blank" rel="noreferrer">
+              Visit live ↗
+            </a>
+          )}
+          <button
+            type="button"
+            className="btn more"
+            aria-expanded={open}
+            aria-controls={`${p.id}-details`}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? 'Less' : 'Details'} <span aria-hidden="true">{open ? '−' : '+'}</span>
+          </button>
+        </div>
       </div>
       <Demo p={p} />
     </article>
@@ -90,7 +118,7 @@ function Project({ p, index }) {
 }
 
 // Each block below the hero rises gently into view the first time it is scrolled to.
-const REVEAL = 'main h2, main .section-lede, .impact .glow, .project, .partners li, .journey, .two-col > div, .contact .actions'
+const REVEAL = 'main h2, main .section-lede, .impact .glow, .partners li, .journey, .two-col > div, .contact .actions'
 
 function useReveal() {
   useEffect(() => {
