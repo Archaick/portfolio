@@ -38,7 +38,8 @@
    forces RTL. Arabic words inside it still flow right-to-left via their own dir="rtl". */
 html, body { direction: ltr !important; }
 /* nothing may widen the page sideways on phones (clip, unlike hidden, keeps sticky/scroll behaviour intact) */
-html, body { overflow-x: hidden; overflow-x: clip; }
+html { overflow-x: hidden; overflow-x: clip; }
+body { overflow-x: clip; } /* clip, never hidden: hidden would make the body a second scroll box */
 html body { unicode-bidi: isolate; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -49,7 +50,6 @@ body {
   color: var(--text);
   font: 400 17px/1.65 var(--sans);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
 }
 
 /* ---------- Aurora: slow light behind everything ---------- */
