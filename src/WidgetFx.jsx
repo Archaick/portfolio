@@ -71,7 +71,7 @@ export default function WidgetFx({ kind }) {
   }
 
   // fill: two waves drifting at different speeds over a rising level
-  const wave = 'M0 6 Q12.5 0 25 6 T50 6 T75 6 T100 6 T125 6 T150 6 T175 6 T200 6 V40 H0 Z'
+  const wave = 'M0 6 Q12.5 0 25 6 T50 6 T75 6 T100 6 T125 6 T150 6 T175 6 T200 6 V26 H0 Z' // ends exactly at the widget's bottom edge
   return (
     <svg className="fx fx-fill" viewBox="0 0 100 90" preserveAspectRatio="none" aria-hidden="true">
       <g className="level">

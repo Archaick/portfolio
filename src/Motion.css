@@ -44,11 +44,9 @@
 .fx-fill .w2 { fill: rgba(255, 190, 150, 0.6); animation-duration: 8s; animation-direction: reverse; translate: 0 3px; }
 @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50px); } }
 
-/* hovering a widget stirs it faster */
-.impact .glow:hover .fx-swirl .orbit { animation-duration: 1.6s; }
-.impact .glow:hover .fx-merge .drop { animation-duration: 2.4s; }
-.impact .glow:hover .fx-routes .pulse { animation-duration: 1.2s; }
-.impact .glow:hover .fx-fill .wave { animation-duration: 1.8s; }
+/* clip everything inside each widget to its rounded shape, even while it tilts
+   (the mask forces a true rounded clip; overflow alone can leak a hairline at the edge) */
+.glow > .fx { border-radius: inherit; overflow: hidden; -webkit-mask-image: radial-gradient(#000, #000); mask-image: radial-gradient(#000, #000); }
 
 /* ---------- Motion through the rest of the page ---------- */
 /* section titles sharpen out of a blur and slide in */
