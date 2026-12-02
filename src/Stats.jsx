@@ -19,7 +19,7 @@ function since(range) {
   return startOfDay(Date.now()) - (Number(range) - 1) * DAY
 }
 
-export function duration(s) {
+function duration(s) {
   if (s == null) return '–'
   if (s < 60) return `${s}s`
   if (s < 3600) return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
