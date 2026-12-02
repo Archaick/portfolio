@@ -37,6 +37,8 @@
 /* The page is English: keep it left-to-right even if a browser extension or setting
    forces RTL. Arabic words inside it still flow right-to-left via their own dir="rtl". */
 html, body { direction: ltr !important; }
+/* nothing may widen the page sideways on phones (clip, unlike hidden, keeps sticky/scroll behaviour intact) */
+html, body { overflow-x: hidden; overflow-x: clip; }
 html body { unicode-bidi: isolate; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -67,7 +69,7 @@ body {
 }
 /* fine film grain over the light, so the gradients feel printed rather than digital */
 .grain {
-  position: fixed; inset: -50%; z-index: -1; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay;
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 @media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
@@ -404,7 +406,7 @@ main { padding: 0 24px; }
 
 /* ---------- Motion: things float, tilt toward the pointer and swing in as you scroll ---------- */
 /* the aurora turns slowly as the page scrolls (--sp goes 0 → 1 from top to bottom) */
-.aurora { rotate: calc(var(--sp, 0) * 32deg); scale: calc(1 + var(--sp, 0) * 0.15); transition: rotate 0.6s linear, scale 0.6s linear; }
+.aurora-spin { position: absolute; inset: 0; rotate: calc(var(--sp, 0) * 32deg); scale: calc(1 + var(--sp, 0) * 0.15); transition: rotate 0.6s linear, scale 0.6s linear; }
 
 /* glow widgets idle: a slow bob, each out of step with the next */
 .impact .glow { animation: bob 7s ease-in-out infinite; }
@@ -426,7 +428,7 @@ main { padding: 0 24px; }
 .partners li.reveal.in { transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora { rotate: none; scale: none; }
+  .aurora-spin { rotate: none; scale: none; }
   .impact .glow { animation: none; }
   .tilt { rotate: none; }
   .impact .glow.reveal, .project.reveal, .partners li.reveal { transform: none; }

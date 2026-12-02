@@ -2,7 +2,7 @@
    Photos float in the dark like panels catching starlight. The front one is sharp and lit;
    the others turn away, sink back and dim. Each card is placed from two numbers set inline:
    --o (signed distance from the front, fractional while dragging) and --a (its size). */
-.journey { position: relative; }
+.journey { position: relative; overflow-x: clip; overflow-y: visible; }
 /* the outer photos dissolve into space instead of being cut off by the screen edge */
 .jr-stage {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);

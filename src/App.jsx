@@ -190,7 +190,7 @@ export default function App() {
   useTilt('.impact .glow, .partners li')
   return (
     <>
-      <div className="aurora" aria-hidden="true"><i /><i /><i /><i /></div>
+      <div className="aurora" aria-hidden="true"><div className="aurora-spin"><i /><i /><i /><i /></div></div>
       <div className="grain" aria-hidden="true" />
       <Hero />
       <main>
