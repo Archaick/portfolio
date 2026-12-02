@@ -191,14 +191,21 @@ function useTilt(selector) {
   }, [selector])
 }
 
-// The full-screen layer the opening pour reveals the hero through (styled in Intro.css;
-// it only shows while <html> has the `intro` class).
-function IntroVeil() {
+// A faint grid of squares fixed behind the whole page (an echo of the Tile S logo and the
+// skill tiles). A few cells glow softly and fade, each on its own slow beat. Opacity only,
+// so it costs next to nothing. Cells are [column, row, seconds, delay], in 72px grid units.
+const LIT = [
+  [2, 1, 9, -1], [5, 3, 11, -6], [9, 0, 8, -3], [13, 2, 12, -8], [17, 1, 10, -2],
+  [21, 3, 9, -7], [24, 0, 11, -4], [1, 6, 10, -5], [7, 7, 12, -1], [11, 5, 9, -9],
+  [15, 7, 11, -3], [19, 6, 8, -6], [23, 8, 10, -2], [4, 10, 11, -8], [12, 11, 9, -4],
+  [18, 10, 12, -7], [26, 5, 9, -5],
+]
+function TileField() {
   return (
-    <div className="intro-veil" aria-hidden="true">
-      <div className="iv-cover" />
-      <div className="iv-stream" />
-      <div className="iv-ring" />
+    <div className="tile-field" aria-hidden="true">
+      {LIT.map(([x, y, s, d]) => (
+        <i key={`${x}-${y}`} style={{ '--x': x, '--y': y, animationDuration: `${s}s`, animationDelay: `${d}s` }} />
+      ))}
     </div>
   )
 }
@@ -210,8 +217,8 @@ export default function App() {
   return (
     <>
       <div className="aurora" aria-hidden="true"><div className="aurora-spin"><i /><i /><i /><i /></div></div>
+      <TileField />
       <div className="grain" aria-hidden="true" />
-      <IntroVeil />
       <Hero />
       <main>
         <Impact />
