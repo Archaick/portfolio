@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { impact } from './content'
+import WidgetFx from './WidgetFx'
 
 // Four glowing glass widgets with the numbers that matter. Each number counts up once,
 // gently, the first time the row scrolls into view.
@@ -39,7 +40,8 @@ export default function Impact() {
   return (
     <section id="impact" className="impact" ref={row} aria-label="At a glance">
       {impact.map((x) => (
-        <div key={x.unit} className="glow">
+        <div key={x.unit} className={`glow fx-${x.fx}-host`}>
+          <WidgetFx kind={x.fx} />
           <span className="num">
             {seen ? <Count to={x.value} run /> : 0}{x.suffix}
           </span>

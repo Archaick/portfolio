@@ -16,7 +16,6 @@ function Demo({ p }) {
   if (!Live) return <BrowserFrame host={p.host} name={p.name} />
   return (
     <div className="demo">
-      <p className="demo-tag"><span className="dot" aria-hidden="true" /> Try it — live sample</p>
       <Suspense fallback={<div className="demo-loading">Loading {p.name}…</div>}>
         <Live />
       </Suspense>
@@ -91,7 +90,7 @@ function Project({ p, index }) {
 }
 
 // Each block below the hero rises gently into view the first time it is scrolled to.
-const REVEAL = 'main .section-lede, .impact .glow, .project, .partners li, .journey, .two-col > div, .contact .actions'
+const REVEAL = 'main h2, main .section-lede, .impact .glow, .project, .partners li, .journey, .two-col > div, .contact .actions'
 
 function useReveal() {
   useEffect(() => {

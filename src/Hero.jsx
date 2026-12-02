@@ -16,7 +16,6 @@ export default function Hero() {
               <em>Founder-developer · Jakarta</em>
             </span>
           </p>
-          <p className="status reveal-up"><i aria-hidden="true" /> Open to new roles and projects</p>
           <h1 className="mega reveal-up">
             <span>{profile.headline[0]}</span>
             <span className="dim">{profile.headline[1]}</span>

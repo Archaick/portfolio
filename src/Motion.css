@@ -1,0 +1,121 @@
+/* ---------- Liquid inside the glow widgets ---------- */
+.glow > .fx { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; opacity: 0.75; }
+/* numbers stay crisp above the liquid */
+.impact .glow .num, .impact .glow .unit, .impact .glow .foot { text-shadow: 0 2px 18px rgba(20, 10, 90, 0.85), 0 0 2px rgba(20, 10, 90, 0.6); }
+
+/* swirl: drops orbit the centre at different speeds and melt into one another */
+.fx-swirl g[filter] { fill: rgba(236, 232, 255, 0.85); }
+.fx-swirl .orbit { transform-origin: 50px 45px; animation: spin 7s linear infinite; }
+.fx-swirl .o2 { animation-duration: 4.6s; animation-direction: reverse; }
+.fx-swirl .o3 { animation-duration: 3.1s; }
+.fx-swirl .o4 { animation-duration: 9s; }
+.fx-swirl .o4 path { fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: 0.8; stroke-linecap: round; }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes pulse { 50% { scale: 1.35; } }
+
+/* merge: three drops drift apart to the corners of a triangle, then flow back into one */
+.fx-merge g[filter] { fill: rgba(255, 226, 250, 0.82); }
+.fx-merge .drop { transform-origin: 50px 80px; animation: part 6s ease-in-out infinite; }
+.fx-merge .d1 { --dx: 0px; --dy: 4px; }
+.fx-merge .d2 { --dx: -30px; --dy: -6px; }
+.fx-merge .d3 { --dx: 30px; --dy: -6px; }
+@keyframes part {
+  0%, 100% { translate: 0 0; scale: 1.25; }
+  40%, 60% { translate: var(--dx) var(--dy); scale: 0.85; }
+}
+
+/* routes: arcs between three cities with a bead of light running along each */
+.fx-routes .track { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 0.7; stroke-dasharray: 1.2 2; }
+.fx-routes .pulse { fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 8 92; animation: travel 3.2s linear infinite; filter: drop-shadow(0 0 2px #fff); }
+.fx-routes .p1 { animation-delay: -1.1s; animation-duration: 2.6s; }
+.fx-routes .p2 { animation-delay: -2.2s; animation-duration: 4s; }
+.fx-routes .city { fill: #fff; }
+.fx-routes .ping { fill: none; stroke: #fff; stroke-width: 0.6; transform-origin: center; transform-box: fill-box; animation: ping 2.4s ease-out infinite; }
+.fx-routes .g1 { animation-delay: -0.8s; }
+.fx-routes .g2 { animation-delay: -1.6s; }
+@keyframes travel { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes ping { from { scale: 1; opacity: 0.9; } to { scale: 3.4; opacity: 0; } }
+
+/* fill: a warm liquid level that rises when it comes into view, waves sliding across it */
+.fx-fill { mix-blend-mode: soft-light; opacity: 1; }
+.fx-fill .level { translate: 0 90px; transition: translate 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s; }
+.impact .glow.in .fx-fill .level { translate: 0 64px; }
+.fx-fill .wave { fill: rgba(255, 236, 220, 0.75); animation: slide 5s linear infinite; }
+.fx-fill .w2 { fill: rgba(255, 190, 150, 0.6); animation-duration: 8s; animation-direction: reverse; translate: 0 3px; }
+@keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50px); } }
+
+/* hovering a widget stirs it faster */
+.impact .glow:hover .fx-swirl .orbit { animation-duration: 1.6s; }
+.impact .glow:hover .fx-merge .drop { animation-duration: 2.4s; }
+.impact .glow:hover .fx-routes .pulse { animation-duration: 1.2s; }
+.impact .glow:hover .fx-fill .wave { animation-duration: 1.8s; }
+
+/* ---------- Motion through the rest of the page ---------- */
+/* section titles sharpen out of a blur and slide in */
+main h2.reveal { opacity: 0; transform: translateY(24px); filter: blur(12px); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.9s ease; }
+main h2.reveal.in { opacity: 1; transform: none; filter: none; }
+
+/* each project's coloured light drifts slowly behind its glass */
+.project::before { animation: wander 16s ease-in-out infinite alternate; }
+.project.flip::before { animation-duration: 19s; animation-direction: alternate-reverse; }
+@keyframes wander { from { translate: 0 0; scale: 1; } to { translate: -18% 22%; scale: 1.25; } }
+/* inside a project, the stat, ticks and chips arrive one after another */
+.project .stat, .project .ticks li, .project .chips li, .project .btn { opacity: 0; transform: translateY(14px); transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.project.in .stat, .project.in .ticks li, .project.in .chips li, .project.in .btn { opacity: 1; transform: none; }
+.project.in .stat { transition-delay: 0.35s; }
+.project.in .ticks li:nth-child(1) { transition-delay: 0.5s; }
+.project.in .ticks li:nth-child(2) { transition-delay: 0.6s; }
+.project.in .ticks li:nth-child(3) { transition-delay: 0.7s; }
+.project.in .ticks li:nth-child(4) { transition-delay: 0.8s; }
+.project.in .chips li:nth-child(1) { transition-delay: 0.85s; }
+.project.in .chips li:nth-child(2) { transition-delay: 0.9s; }
+.project.in .chips li:nth-child(3) { transition-delay: 0.95s; }
+.project.in .chips li:nth-child(4) { transition-delay: 1s; }
+.project.in .chips li:nth-child(5) { transition-delay: 1.05s; }
+.project.in .btn { transition-delay: 1.1s; }
+/* a sheen sweeps across the stat once it lands */
+.project .stat { position: relative; overflow: hidden; }
+.project .stat::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%); translate: -110% 0; }
+.project.in .stat::after { animation: sheen 1.4s 1s ease-out both; }
+@keyframes sheen { to { translate: 110% 0; } }
+
+/* partnerships: a bead of light runs along each thread between the two logos */
+.link::after {
+  content: ''; position: absolute; top: calc(50% - 2px); left: -6px; width: 14px; height: 4px; border-radius: 4px;
+  background: #fff; box-shadow: 0 0 10px var(--violet), 0 0 4px #fff; animation: bead 2.6s ease-in-out infinite;
+}
+.partners li:nth-child(2) .link::after { animation-delay: -0.9s; }
+.partners li:nth-child(3) .link::after { animation-delay: -1.7s; }
+@keyframes bead { 0% { left: -6px; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 8px); opacity: 0; } }
+.partner .logo { transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
+.partners li:hover .partner .logo { transform: translateY(-4px) rotate(-3deg); }
+.partners li:hover .partner + .link + .partner .logo { transform: translateY(-4px) rotate(3deg); }
+
+/* experience: the timeline draws itself down, and each dot lights up as it passes */
+.two-col .timeline li { border-left-color: transparent; }
+.two-col .timeline li::after { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 1px; background: var(--line); transform: scaleY(0); transform-origin: top; transition: transform 0.8s ease; }
+.two-col > div.in .timeline li::after { transform: scaleY(1); }
+.two-col .timeline li::before { scale: 0; transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.6); }
+.two-col > div.in .timeline li::before { scale: 1; }
+.two-col > div.in .timeline li:nth-child(2)::after, .two-col > div.in .timeline li:nth-child(2)::before { transition-delay: 0.5s; }
+.two-col > div.in .timeline li:nth-child(3)::after, .two-col > div.in .timeline li:nth-child(3)::before { transition-delay: 1s; }
+/* skills pop in like tiles landing */
+.two-col .chips li { opacity: 0; transform: translateY(-18px) rotate(-6deg); transition: opacity 0.5s, transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.two-col > div.in .chips li { opacity: 1; transform: none; }
+.two-col > div.in .chips li:nth-child(odd) { transition-delay: 0.15s; }
+.two-col > div.in .chips li:nth-child(3n) { transition-delay: 0.3s; }
+.two-col > div.in .chips li:nth-child(4n) { transition-delay: 0.45s; }
+
+/* closing orb breathes */
+.closing-orb { animation: orb 10s ease-in-out infinite alternate; }
+@keyframes orb { from { scale: 0.9; opacity: 0.8; } to { scale: 1.12; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx * { animation: none !important; }
+  .fx-fill .level { transition: none; translate: 0 64px; }
+  main h2.reveal { filter: none; transform: none; }
+  .project::before, .link::after, .closing-orb { animation: none; }
+  .project .stat, .project .ticks li, .project .chips li, .project .btn, .two-col .chips li { opacity: 1; transform: none; transition: none; }
+  .two-col .timeline li::after { transform: none; }
+  .two-col .timeline li::before { scale: 1; }
+}

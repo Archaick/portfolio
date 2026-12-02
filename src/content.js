@@ -19,10 +19,10 @@ export const tiles = [
 
 // The glowing number widgets under the hero.
 export const impact = [
-  { value: 140, suffix: '+', unit: 'Active students', foot: 'JISR · first cohort' },
-  { value: 3, suffix: '', unit: 'Signed agreements', foot: 'Universities & foundations' },
-  { value: 3, suffix: '', unit: 'Countries', foot: 'ID · SA · TR' },
-  { value: 7, suffix: '+', unit: 'Years of work', foot: 'Since 2019' },
+  { value: 140, suffix: '+', unit: 'Active students', foot: 'JISR · first cohort', fx: 'swirl' },
+  { value: 3, suffix: '', unit: 'Signed agreements', foot: 'Universities & foundations', fx: 'merge' },
+  { value: 3, suffix: '', unit: 'Countries', foot: 'ID · SA · TR', fx: 'routes' },
+  { value: 7, suffix: '+', unit: 'Years of work', foot: 'Since 2019', fx: 'fill' },
 ]
 
 export const projects = [
