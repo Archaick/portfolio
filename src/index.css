@@ -37,9 +37,8 @@
 /* The page is English: keep it left-to-right even if a browser extension or setting
    forces RTL. Arabic words inside it still flow right-to-left via their own dir="rtl". */
 html, body { direction: ltr !important; }
-/* nothing may widen the page sideways on phones (clip, unlike hidden, keeps sticky/scroll behaviour intact) */
-html { overflow-x: hidden; overflow-x: clip; }
-body { overflow-x: clip; } /* clip, never hidden: hidden would make the body a second scroll box */
+/* No overflow rules on html/body: they can create a second scroll box or block scrolling.
+   Anything wide (aurora, grain, carousel) is clipped where it lives instead. */
 html body { unicode-bidi: isolate; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
