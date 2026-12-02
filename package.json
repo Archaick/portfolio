@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "d3-geo": "^3.1.2",
+    "firebase": "^13.4.0",
     "matter-js": "^0.20.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

@@ -321,6 +321,7 @@ export default function App() {
             <a className="btn" href={profile.github} target="_blank" rel="noreferrer">GitHub</a>
           </div>
           <p className="sign-off">© {new Date().getFullYear()} {profile.name} · Jakarta, Indonesia</p>
+          <p className="sign-off privacy">This site counts visits by country and city. No personal data is stored.</p>
         </section>
       </main>
     </>
