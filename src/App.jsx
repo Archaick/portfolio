@@ -24,6 +24,13 @@ function Demo({ p }) {
 }
 
 const LOGOS = import.meta.glob('./assets/partners/*.webp', { eager: true, import: 'default' })
+// Small square logos for the experience and education timelines (src/assets/orgs/<name>.webp).
+const ORG_LOGOS = import.meta.glob('./assets/orgs/*.webp', { eager: true, import: 'default' })
+function OrgLogo({ name, org }) {
+  const src = ORG_LOGOS[`./assets/orgs/${name}.webp`]
+  if (!src) return null
+  return <img className="org-logo" src={src} alt={`${org} logo`} width="44" height="44" loading="lazy" />
+}
 const logoOf = (key) => LOGOS[`./assets/partners/${key}.webp`]
 
 function Partner({ p }) {
@@ -247,7 +254,8 @@ export default function App() {
             <h2>Experience</h2>
             <ul className="timeline">
               {experience.map((e) => (
-                <li key={e.org}>
+                <li key={e.org} className={e.logo ? 'has-logo' : ''}>
+                  {e.logo && <OrgLogo name={e.logo} org={e.org} />}
                   <span className="when">{[e.when, e.where].filter(Boolean).join(' · ')}</span>
                   <strong>{e.role}</strong>
                   <span>{e.org}</span>
@@ -258,7 +266,8 @@ export default function App() {
             <h2 className="mt">Education</h2>
             <ul className="timeline">
               {education.map((e) => (
-                <li key={e.name}>
+                <li key={e.name} className={e.logo ? 'has-logo' : ''}>
+                  {e.logo && <OrgLogo name={e.logo} org={e.org} />}
                   {e.when && <span className="when">{e.when}</span>}
                   <strong>{e.name}</strong>
                   <span>{e.org}</span>

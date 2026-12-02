@@ -113,15 +113,16 @@ export const journey = [
 ]
 
 export const experience = [
-  { role: 'Web Developer & International Relations Coordinator', org: 'Markaz Tadarus Indonesia', when: '2025 – now', where: 'Jakarta' },
-  { role: 'Co-founder & sole developer', org: 'JISR', when: '', where: 'Online' }, // TODO: confirm start year
-  { role: 'Language Consultant & Linguistic QA Analyst', org: 'Appen', when: '2019 – 2023', where: 'Saudi Arabia', note: 'Saudi-Hijazi Arabic localisation and QA for AI speech and text data.' },
+  { role: 'Web Developer & International Relations Coordinator', org: 'Markaz Tadarus Indonesia', when: '2025 – now', where: 'Jakarta', logo: 'tadarus' },
+  { role: 'Co-founder & sole developer', org: 'JISR', when: '2026 – now', where: 'Online', logo: 'jisr' },
+  { role: 'Web Developer', org: 'Yayasan Al-Hijaz · markazalhijaz.org', when: '2024 – now', where: 'Jakarta', logo: 'hijaz', note: 'Multilingual site and admin system, with certificates verified live by QR code.' },
+  { role: 'Language Consultant & Linguistic QA Analyst', org: 'Appen', when: '2019 – 2023', where: 'Saudi Arabia', logo: 'appen', note: 'Saudi-Hijazi Arabic localisation and QA for AI speech and text data.' },
 ]
 
 export const education = [
-  { name: 'BSc Computer Science', org: 'University of the People', when: '2021 – 2024' },
-  { name: 'Humanitarian Coordination & Information Management', org: 'UNICEF', when: '2026' },
-  { name: 'Google IT Support', org: 'Coursera', when: '' },
+  { name: 'BSc Computer Science', org: 'University of the People', when: '2021 – 2024', logo: 'uopeople' },
+  { name: 'Humanitarian Coordination & Information Management', org: 'UNICEF', when: '2026', logo: 'unicef' },
+  { name: 'Google IT Support Professional Certificate', org: 'Google · Coursera', when: '2021', logo: 'google' },
 ]
 
 export const skills = [
