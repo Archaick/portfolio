@@ -19,6 +19,24 @@ export const SECTIONS = [
   ['On the ground', '#journey'], ['Experience', '.two-col'], ['Contact', '#contact'],
 ]
 
+// Which browser and system, and the phone model where the browser tells us (Chrome on
+// Android does; iPhones never do). Enough to tell your own visits apart, nothing personal.
+async function deviceInfo() {
+  const ua = navigator.userAgent
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Mac OS X/.test(ua) ? 'Mac'
+      : /Linux/.test(ua) ? 'Linux' : 'Other'
+  const browser = /LinkedInApp/.test(ua) ? 'LinkedIn app' : /FBAN|FBAV/.test(ua) ? 'Facebook app'
+    : /Instagram/.test(ua) ? 'Instagram app' : /WhatsApp/.test(ua) ? 'WhatsApp'
+      : /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+        : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'Other'
+  let model = ''
+  try { model = (await navigator.userAgentData?.getHighEntropyValues(['model']))?.model || '' } catch { /* not offered */ }
+  if (!model) model = (ua.match(/Android [\d.]+; ([^;)]+)\)/)?.[1] || '').trim()
+  if (model === 'K') model = '' // the reduced user agent hides the model
+  return { os, browser, model: model.slice(0, 40), screen: `${screen.width}×${screen.height}` }
+}
+
 const str = (s) => ({ stringValue: s })
 const int = (n) => ({ integerValue: String(n) })
 const arr = (a) => ({ arrayValue: a.length ? { values: a.map(str) } : {} })
@@ -131,6 +149,7 @@ export function countVisit() {
     let ref = ''
     try { ref = document.referrer ? new URL(document.referrer).hostname : '' } catch { /* bad referrer */ }
     if (ref === location.hostname) ref = ''
+    const dev = await deviceInfo()
     const doc = {
       name: `projects/saeed-hareez/databases/(default)/documents/visits/${s.id}`,
       fields: {
@@ -139,6 +158,7 @@ export function countVisit() {
         city: str(String(place.city || '').slice(0, 60)),
         device: str(matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop'),
         ref: str(ref.slice(0, 100)),
+        os: str(dev.os), browser: str(dev.browser), model: str(dev.model), screen: str(dev.screen),
         ...fields(),
       },
     }

@@ -94,7 +94,7 @@ button.st-row:hover .st-bar { background: linear-gradient(90deg, rgba(150, 120, 
 
 /* latest visits */
 .st-latest { list-style: none; margin: 0; padding: 0; }
-.st-latest li { display: grid; grid-template-columns: 40px 1fr 120px 80px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.st-latest li { display: grid; grid-template-columns: 40px 1fr 120px 110px 34px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
 .st-latest li:first-child { border-top: 0; }
 .st-cc { font: 600 0.7rem var(--mono); text-align: center; padding: 5px 0; border-radius: 7px; background: rgba(201, 195, 255, 0.12); color: var(--light); }
 .st-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -106,7 +106,14 @@ button.st-row:hover .st-bar { background: linear-gradient(90deg, rgba(150, 120, 
 .st-time { font: 500 0.85rem var(--mono); color: #fff; }
 .st-depth { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .st-depth span { display: block; height: 100%; background: var(--light); border-radius: 4px; }
-.st-when { color: var(--muted); font: 500 0.75rem var(--mono); text-align: right; }
+.st-when { color: var(--muted); font: 500 0.75rem var(--mono); text-align: right; display: flex; flex-direction: column; gap: 3px; }
+.st-when small { font-size: 0.68rem; opacity: 0.75; }
+.st-del {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: none; border: 1px solid transparent; color: var(--muted); opacity: 0.45; transition: opacity 0.2s, color 0.2s, background 0.2s;
+}
+.st-latest li:hover .st-del, .st-del:focus-visible { opacity: 1; }
+.st-del:hover { color: #ffb4c8; background: rgba(255, 120, 160, 0.12); border-color: rgba(255, 140, 170, 0.3); }
 .st-foot { margin-top: 22px; text-align: center; color: var(--muted); font-size: 0.75rem; }
 
 @media (max-width: 960px) {
@@ -120,6 +127,7 @@ button.st-row:hover .st-bar { background: linear-gradient(90deg, rgba(150, 120, 
   .st-seg button { padding: 7px 11px; font-size: 0.8rem; }
   .st-chart { height: 110px; gap: 1px; }
   .st-latest li { grid-template-columns: 34px 1fr 64px; gap: 12px; }
+  .st-del { grid-column: 3; grid-row: 2; justify-self: end; opacity: 0.7; }
   .st-when { grid-column: 3; grid-row: 1; align-self: start; }
   .st-how { grid-column: 2; grid-row: 2; flex-direction: row; align-items: center; gap: 10px; }
   .st-depth { flex: 1; max-width: 120px; }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
-import { collection, getCountFromServer, getDocs, getFirestore, limit, orderBy, query } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getCountFromServer, getDocs, getFirestore, limit, orderBy, query } from 'firebase/firestore'
 import { app } from './firebase'
 import { OWNER_KEY, SECTIONS } from './visits'
 import './Stats.css'
@@ -157,6 +157,7 @@ export default function Stats() {
         const reach = 1 + ((i * 5) % names.length)
         return {
           id: String(i), city, country, cc, device: i % 3 ? 'desktop' : 'phone', ref: refs[i % refs.length],
+          ...(i % 3 ? { os: 'Windows', browser: 'Chrome', model: '', screen: '1920×1080' } : { os: 'Android', browser: i % 2 ? 'LinkedIn app' : 'Chrome', model: 'SM-A546E', screen: '412×915' }),
           secs: (i * 37) % 260 + 4, depth: Math.round((reach / names.length) * 100),
           sections: names.slice(0, reach), clicks: clickSets[i % clickSets.length], at: { toDate: () => when },
         }
@@ -188,6 +189,18 @@ export default function Stats() {
     try { localStorage.setItem(OWNER_KEY, '1') } catch { /* fine */ }
     load()
   }, [user, load])
+
+  // remove a visit for good (e.g. one of Saeed's own); asks first
+  const remove = async (r) => {
+    const label = `${r.city ? `${r.city}, ` : ''}${r.country} · ${r.at?.toDate().toLocaleString() ?? ''}`
+    if (!window.confirm(`Delete this visit?\n\n${label}\n\nThis can't be undone.`)) return
+    try {
+      if (user.email !== 'demo') await deleteDoc(doc(db, 'visits', r.id))
+      setData((d) => ({ ...d, total: d.total - 1, rows: d.rows.filter((x) => x.id !== r.id) }))
+    } catch (e) {
+      setError(`Couldn't delete: ${e.message}`)
+    }
+  }
 
   const from = since(range)
   const rows = useMemo(() => (data?.rows ?? []).filter((r) => {
@@ -304,7 +317,7 @@ export default function Stats() {
               <Bars title="Countries" items={tally(rows, (r) => r.country)} empty="No countries yet." onPick={(k) => setCountry(country === k ? null : k)} picked={country} />
               <Bars title="Cities" items={tally(rows, (r) => r.city && `${r.city}${r.cc ? `, ${r.cc}` : ''}`)} empty="No cities yet." />
               <Bars title="Came from" items={tally(rows, (r) => r.ref || 'Direct or shared link')} empty="Nothing yet." />
-              <Bars title="Devices" items={[['Desktop', n - phones], ['Phone', phones]].filter(([, v]) => v)} total={n} percent empty="Nothing yet." />
+              <Bars title={`Devices · ${pct(phones, n)}% phone`} items={tally(rows, (r) => (r.os ? `${r.browser} · ${r.os}` : r.device))} empty="Nothing yet." />
             </div>
 
             <section className="st-card">
@@ -319,7 +332,11 @@ export default function Stats() {
                     <div className="st-who">
                       <span className="st-place">{r.city ? `${r.city}, ` : ''}{r.country}</span>
                       <span className="st-meta">
-                        {r.device}{r.ref ? ` · from ${r.ref}` : ''}
+                        {[
+                          r.os ? `${r.browser} on ${r.model || r.os}` : r.device,
+                          r.screen,
+                          r.ref && `from ${r.ref}`,
+                        ].filter(Boolean).join(' · ')}
                       </span>
                       {r.clicks?.length > 0 && (
                         <span className="st-clicks">{r.clicks.map((c) => <i key={c}>{c}</i>)}</span>
@@ -329,7 +346,15 @@ export default function Stats() {
                       <span className="st-time">{duration(r.secs)}</span>
                       <span className="st-depth" title={`Scrolled ${r.depth ?? 0}%`}><span style={{ width: `${r.depth ?? 0}%` }} /></span>
                     </div>
-                    <span className="st-when" title={r.at?.toDate().toLocaleString()}>{ago(r.at?.toDate())}</span>
+                    <span className="st-when">
+                      {ago(r.at?.toDate())}
+                      <small>{r.at?.toDate().toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small>
+                    </span>
+                    <button type="button" className="st-del" onClick={() => remove(r)} title="Delete this visit" aria-label="Delete this visit">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
                   </li>
                 ))}
               </ul>
