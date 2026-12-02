@@ -1,24 +1,29 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
-import {
-  collection, getCountFromServer, getDocs, getFirestore, limit, orderBy, query, where, Timestamp,
-} from 'firebase/firestore'
+import { collection, getCountFromServer, getDocs, getFirestore, limit, orderBy, query } from 'firebase/firestore'
 import { app } from './firebase'
-import { OWNER_KEY } from './visits'
+import { OWNER_KEY, SECTIONS } from './visits'
 import './Stats.css'
 
 // Saeed's private visitor page, at /#stats. Linked from nowhere. Sign in with Google; the
-// database only lets saeedhareez@gmail.com read visits, so anyone else sees nothing.
+// database only lets saeedhareez@gmail.com read visits, and anyone else is signed straight out.
 const auth = getAuth(app)
 const db = getFirestore(app)
+const DAY = 864e5
+const RANGES = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['all', 'All time']]
 
-function tally(rows, key) {
-  const m = new Map()
-  for (const r of rows) {
-    const k = key(r)
-    if (k) m.set(k, (m.get(k) || 0) + 1)
-  }
-  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime() }
+function since(range) {
+  if (range === 'today') return startOfDay(Date.now())
+  if (range === 'all') return 0
+  return startOfDay(Date.now()) - (Number(range) - 1) * DAY
+}
+
+export function duration(s) {
+  if (s == null) return '–'
+  if (s < 60) return `${s}s`
+  if (s < 3600) return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`
 }
 
 function ago(date) {
@@ -30,6 +35,17 @@ function ago(date) {
   if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`
   return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 }
+
+function tally(rows, key, max = 8) {
+  const m = new Map()
+  for (const r of rows) {
+    const ks = [].concat(key(r) ?? [])
+    for (const k of ks) if (k) m.set(k, (m.get(k) || 0) + 1)
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, max)
+}
+
+const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0)
 
 const Shell = ({ children }) => (
   <div className="stats">
@@ -48,22 +64,74 @@ const GoogleMark = () => (
   </svg>
 )
 
-function Bars({ title, items, empty }) {
-  const top = items[0]?.[1] || 1
+// A ranked list with a bar behind each row. `onPick` makes rows clickable (filters).
+function Bars({ title, items, total, empty, unit = '', onPick, picked, percent }) {
+  const top = percent ? 100 : items[0]?.[1] || 1
   return (
     <section className="st-card">
       <h2>{title}</h2>
       {items.length === 0 ? <p className="st-empty">{empty}</p> : (
         <ol className="st-bars">
-          {items.map(([k, n]) => (
-            <li key={k}>
-              <span className="st-bar" style={{ width: `${(n / top) * 100}%` }} />
-              <span className="st-label">{k}</span>
-              <span className="st-n">{n}</span>
-            </li>
-          ))}
+          {items.map(([k, n]) => {
+            const v = percent ? pct(n, total) : n
+            const Row = onPick ? 'button' : 'div'
+            return (
+              <li key={k}>
+                <Row
+                  className={`st-row ${picked === k ? 'on' : ''}`}
+                  {...(onPick ? { type: 'button', onClick: () => onPick(k), title: `Show only ${k}` } : {})}
+                >
+                  <span className="st-bar" style={{ width: `${Math.max(2, (v / top) * 100)}%` }} />
+                  <span className="st-label">{k}</span>
+                  <span className="st-n">{percent ? `${v}%` : n}{unit}</span>
+                </Row>
+              </li>
+            )
+          })}
         </ol>
       )}
+    </section>
+  )
+}
+
+// Visits per day for the last 30 days; days inside the chosen range are lit.
+function Daily({ rows, from }) {
+  const [tip, setTip] = useState(null)
+  const days = useMemo(() => {
+    const today = startOfDay(Date.now())
+    const list = Array.from({ length: 30 }, (_, i) => ({ t: today - (29 - i) * DAY, n: 0 }))
+    for (const r of rows) {
+      const t = r.at?.toDate().getTime()
+      if (t == null) continue
+      const i = 29 - Math.floor((today - startOfDay(t)) / DAY)
+      if (i >= 0 && i < 30) list[i].n += 1
+    }
+    return list
+  }, [rows])
+  const max = Math.max(1, ...days.map((d) => d.n))
+  const fmt = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return (
+    <section className="st-card st-daily">
+      <div className="st-daily-head">
+        <h2>Visits per day</h2>
+        <span className="st-muted">last 30 days · busiest {max}</span>
+      </div>
+      <div className="st-chart" onMouseLeave={() => setTip(null)}>
+        {days.map((d, i) => (
+          <div
+            key={d.t}
+            className={`st-col ${d.t >= from ? 'in' : ''}`}
+            onMouseEnter={() => setTip(i)}
+            onFocus={() => setTip(i)}
+            tabIndex={0}
+            aria-label={`${fmt(d.t)}: ${d.n} ${d.n === 1 ? 'visit' : 'visits'}`}
+          >
+            <span style={{ height: `${d.n ? Math.max(4, (d.n / max) * 100) : 0}%` }} />
+            {tip === i && <em className="st-tip">{fmt(d.t)} · <b>{d.n}</b> {d.n === 1 ? 'visit' : 'visits'}</em>}
+          </div>
+        ))}
+      </div>
+      <div className="st-axis"><span>{fmt(days[0].t)}</span><span>{fmt(days[15].t)}</span><span>Today</span></div>
     </section>
   )
 }
@@ -73,19 +141,28 @@ export default function Stats() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [range, setRange] = useState('7')
+  const [country, setCountry] = useState(null)
 
   useEffect(() => {
     // development only: /?demo#stats shows the signed-in page with sample visits
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) {
       const places = [['Jakarta', 'Indonesia', 'ID'], ['Riyadh', 'Saudi Arabia', 'SA'], ['Nairobi', 'Kenya', 'KE'], ['Geneva', 'Switzerland', 'CH'], ['Jakarta', 'Indonesia', 'ID'], ['Bandung', 'Indonesia', 'ID'], ['Lyon', 'France', 'FR']]
       const refs = ['linkedin.com', '', 'github.com', '', 'google.com']
-      const rows = Array.from({ length: 23 }, (_, i) => {
-        const [city, country, cc] = places[i % places.length]
-        const when = new Date(Date.now() - i * 3.3 * 3600e3)
-        return { id: String(i), city, country, cc, device: i % 3 ? 'desktop' : 'phone', ref: refs[i % refs.length], at: { toDate: () => when } }
+      const names = SECTIONS.map(([n]) => n)
+      const clickSets = [[], ['LinkedIn'], ['Details: JISR', 'Email'], [], ['Live: JISR', 'GitHub'], ['Played with tiles']]
+      const rows = Array.from({ length: 64 }, (_, i) => {
+        const [city, country, cc] = places[(i * 3) % places.length]
+        const when = new Date(Date.now() - i * 9.7 * 3600e3)
+        const reach = 1 + ((i * 5) % names.length)
+        return {
+          id: String(i), city, country, cc, device: i % 3 ? 'desktop' : 'phone', ref: refs[i % refs.length],
+          secs: (i * 37) % 260 + 4, depth: Math.round((reach / names.length) * 100),
+          sections: names.slice(0, reach), clicks: clickSets[i % clickSets.length], at: { toDate: () => when },
+        }
       })
       setUser({ email: 'demo' })
-      setData({ total: 23, week: 23, rows })
+      setData({ total: rows.length, rows })
       return undefined
     }
     return onAuthStateChanged(auth, setUser)
@@ -95,13 +172,11 @@ export default function Stats() {
     setBusy(true)
     setError('')
     const visits = collection(db, 'visits')
-    const week = Timestamp.fromMillis(Date.now() - 7 * 864e5)
     Promise.all([
       getCountFromServer(visits),
-      getCountFromServer(query(visits, where('at', '>=', week))),
-      getDocs(query(visits, orderBy('at', 'desc'), limit(500))),
-    ]).then(([all, recent, snap]) => {
-      setData({ total: all.data().count, week: recent.data().count, rows: snap.docs.map((d) => ({ id: d.id, ...d.data() })) })
+      getDocs(query(visits, orderBy('at', 'desc'), limit(2000))),
+    ]).then(([all, snap]) => {
+      setData({ total: all.data().count, rows: snap.docs.map((d) => ({ id: d.id, ...d.data() })) })
     }).catch((e) => {
       // anyone but Saeed is signed straight back out and sees nothing more
       if (e.code === 'permission-denied') { signOut(auth); setError('No access.') } else setError(e.message)
@@ -113,6 +188,12 @@ export default function Stats() {
     try { localStorage.setItem(OWNER_KEY, '1') } catch { /* fine */ }
     load()
   }, [user, load])
+
+  const from = since(range)
+  const rows = useMemo(() => (data?.rows ?? []).filter((r) => {
+    const t = r.at?.toDate().getTime() ?? Date.now()
+    return t >= from && (!country || r.country === country)
+  }), [data, from, country])
 
   if (user === undefined) return <Shell><p className="st-loading">Loading…</p></Shell>
 
@@ -134,11 +215,15 @@ export default function Stats() {
     )
   }
 
-  const rows = data?.rows ?? []
-  const today = new Date().toDateString()
-  const todayCount = rows.filter((r) => r.at?.toDate().toDateString() === today).length
+  const n = rows.length
+  const timed = rows.filter((r) => typeof r.secs === 'number')
+  const avg = timed.length ? Math.round(timed.reduce((a, r) => a + r.secs, 0) / timed.length) : null
+  const engaged = timed.filter((r) => r.secs >= 30).length
+  const toEnd = rows.filter((r) => r.sections?.includes('Contact') || r.depth >= 90).length
+  const clicked = rows.filter((r) => r.clicks?.length).length
+  const reach = SECTIONS.map(([s]) => [s, rows.filter((r) => r.sections?.includes(s)).length])
   const phones = rows.filter((r) => r.device === 'phone').length
-  const countries = new Set(rows.map((r) => r.country).filter((c) => c && c !== 'Unknown')).size
+  const rangeName = RANGES.find(([k]) => k === range)[1].toLowerCase()
 
   return (
     <Shell>
@@ -148,77 +233,110 @@ export default function Stats() {
             <img src="/favicon.svg" alt="" width="40" height="40" />
             <div>
               <h1>Visitors</h1>
-              <p className="st-muted">saeed-hareez.web.app</p>
+              <p className="st-muted">{data ? `${data.total} visits since 3 Dec 2026` : 'Loading…'}</p>
             </div>
           </div>
           <div className="st-actions">
-            <button type="button" className="btn" onClick={load} disabled={busy}>{busy ? 'Refreshing…' : '↻ Refresh'}</button>
-            <a className="btn" href="/">Back to site</a>
-            <button type="button" className="btn st-ghost" onClick={() => signOut(auth)} title={user.email}>Sign out</button>
+            <button type="button" className="st-icon" onClick={load} disabled={busy || user.email === 'demo'} title="Refresh" aria-label="Refresh">
+              <span className={busy ? 'spin' : ''}>↻</span>
+            </button>
+            <a className="st-icon" href="/" title="Back to site" aria-label="Back to site">↗</a>
+            <button type="button" className="st-icon" onClick={() => signOut(auth)} title="Sign out" aria-label="Sign out">⏻</button>
           </div>
         </header>
+
+        <div className="st-filters">
+          <div className="st-seg" role="tablist" aria-label="Time range">
+            {RANGES.map(([k, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={range === k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {country && (
+            <button type="button" className="st-chip" onClick={() => setCountry(null)}>
+              {country} <span aria-hidden="true">✕</span>
+            </button>
+          )}
+        </div>
 
         {error && <p className="st-error">{error}</p>}
 
         <div className="st-tiles">
-          {[
-            ['Total visits', data?.total],
-            ['Last 7 days', data?.week],
-            ['Today', data ? todayCount : undefined],
-            ['Countries', data ? countries : undefined],
-          ].map(([label, n]) => (
-            <div className="st-card st-tile" key={label}>
-              <span className="st-big">{n ?? '–'}</span>
-              <span className="st-kicker">{label}</span>
-            </div>
-          ))}
+          <div className="st-card st-tile">
+            <span className="st-kicker">Visits</span>
+            <span className="st-big">{data ? n : '–'}</span>
+            <span className="st-sub">{rangeName}{country ? ` · ${country}` : ''}</span>
+          </div>
+          <div className="st-card st-tile">
+            <span className="st-kicker">Avg. time on site</span>
+            <span className="st-big">{data ? duration(avg) : '–'}</span>
+            <span className="st-sub">{engaged} stayed 30s or more</span>
+          </div>
+          <div className="st-card st-tile">
+            <span className="st-kicker">Read to the end</span>
+            <span className="st-big">{data ? `${pct(toEnd, n)}%` : '–'}</span>
+            <span className="st-sub">{toEnd} reached Contact</span>
+          </div>
+          <div className="st-card st-tile">
+            <span className="st-kicker">Clicked something</span>
+            <span className="st-big">{data ? `${pct(clicked, n)}%` : '–'}</span>
+            <span className="st-sub">{clicked} of {n} visits</span>
+          </div>
         </div>
 
-        {data && data.total === 0 ? (
+        {data && <Daily rows={(data.rows || []).filter((r) => !country || r.country === country)} from={from} />}
+
+        {data && n === 0 ? (
           <section className="st-card st-zero">
-            <h2>No visits yet</h2>
-            <p className="st-muted">Counting started on 3 Dec 2026. Each new visitor shows up here with their country and city. Share your link and check back.</p>
+            <h2>Nothing here yet</h2>
+            <p className="st-muted">
+              {data.total === 0
+                ? 'Each new visitor shows up here with their country, city, time on site and what they clicked.'
+                : 'No visits in this range. Try a longer one.'}
+            </p>
           </section>
-        ) : (
+        ) : data && (
           <>
             <div className="st-grid">
-              <Bars title="Top countries" items={tally(rows, (r) => r.country)} empty="No countries yet." />
-              <Bars title="Top cities" items={tally(rows, (r) => r.city && `${r.city}${r.cc ? `, ${r.cc}` : ''}`)} empty="No cities yet." />
-              <Bars title="Came from" items={tally(rows, (r) => r.ref || 'Direct / link')} empty="Nothing yet." />
-              <section className="st-card">
-                <h2>Devices</h2>
-                {rows.length === 0 ? <p className="st-empty">Nothing yet.</p> : (
-                  <>
-                    <div className="st-split">
-                      <span style={{ width: `${(phones / rows.length) * 100}%` }} />
-                    </div>
-                    <p className="st-legend">
-                      <span><i className="ph" /> Phone {Math.round((phones / rows.length) * 100)}%</span>
-                      <span><i className="dk" /> Desktop {100 - Math.round((phones / rows.length) * 100)}%</span>
-                    </p>
-                  </>
-                )}
-              </section>
+              <Bars title="How far they got" items={reach} total={n} percent empty="" />
+              <Bars title="What they clicked" items={tally(rows, (r) => r.clicks)} empty="No clicks yet." />
+              <Bars title="Countries" items={tally(rows, (r) => r.country)} empty="No countries yet." onPick={(k) => setCountry(country === k ? null : k)} picked={country} />
+              <Bars title="Cities" items={tally(rows, (r) => r.city && `${r.city}${r.cc ? `, ${r.cc}` : ''}`)} empty="No cities yet." />
+              <Bars title="Came from" items={tally(rows, (r) => r.ref || 'Direct or shared link')} empty="Nothing yet." />
+              <Bars title="Devices" items={[['Desktop', n - phones], ['Phone', phones]].filter(([, v]) => v)} total={n} percent empty="Nothing yet." />
             </div>
 
             <section className="st-card">
-              <h2>Latest visits</h2>
-              {rows.length === 0 ? <p className="st-empty">Nothing yet.</p> : (
-                <ul className="st-latest">
-                  {rows.slice(0, 50).map((r) => (
-                    <li key={r.id}>
-                      <span className="st-cc">{r.cc || '··'}</span>
+              <div className="st-daily-head">
+                <h2>Latest visits</h2>
+                <span className="st-muted">{Math.min(50, n)} of {n}</span>
+              </div>
+              <ul className="st-latest">
+                {rows.slice(0, 50).map((r) => (
+                  <li key={r.id}>
+                    <span className="st-cc">{r.cc || '··'}</span>
+                    <div className="st-who">
                       <span className="st-place">{r.city ? `${r.city}, ` : ''}{r.country}</span>
-                      <span className="st-meta">{r.device}{r.ref ? ` · ${r.ref}` : ''}</span>
-                      <span className="st-when" title={r.at?.toDate().toLocaleString()}>{ago(r.at?.toDate())}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                      <span className="st-meta">
+                        {r.device}{r.ref ? ` · from ${r.ref}` : ''}
+                      </span>
+                      {r.clicks?.length > 0 && (
+                        <span className="st-clicks">{r.clicks.map((c) => <i key={c}>{c}</i>)}</span>
+                      )}
+                    </div>
+                    <div className="st-how">
+                      <span className="st-time">{duration(r.secs)}</span>
+                      <span className="st-depth" title={`Scrolled ${r.depth ?? 0}%`}><span style={{ width: `${r.depth ?? 0}%` }} /></span>
+                    </div>
+                    <span className="st-when" title={r.at?.toDate().toLocaleString()}>{ago(r.at?.toDate())}</span>
+                  </li>
+                ))}
+              </ul>
             </section>
           </>
         )}
-        <p className="st-foot">One visit = one browser on one day. Lists cover the latest {rows.length} visits. This browser is not counted.</p>
+        <p className="st-foot">One visit = one browser on one day · time counts only while the page is on screen · this browser is not counted</p>
       </div>
     </Shell>
   )

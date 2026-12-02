@@ -1,16 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Visit counter: anyone may add one well-formed visit; only Saeed can read them;
-    // nobody can change or delete them from the site.
+    // Visit counter: anyone may add one well-formed visit, and afterwards only let its
+    // time / scroll / sections / clicks grow. Only Saeed can read visits; nobody can delete.
     match /visits/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['at', 'country', 'cc', 'city', 'device', 'ref'])
+      function counters(d) {
+        return d.get('secs', 0) is int && d.get('secs', 0) >= 0 && d.get('secs', 0) <= 14400
+          && d.get('depth', 0) is int && d.get('depth', 0) >= 0 && d.get('depth', 0) <= 100
+          && d.get('sections', []) is list && d.get('sections', []).size() <= 10
+          && d.get('clicks', []) is list && d.get('clicks', []).size() <= 20;
+      }
+      allow create: if request.resource.data.keys().hasOnly(['at', 'country', 'cc', 'city', 'device', 'ref', 'secs', 'depth', 'sections', 'clicks'])
         && request.resource.data.at == request.time
         && request.resource.data.country is string && request.resource.data.country.size() <= 60
         && request.resource.data.cc is string && request.resource.data.cc.size() <= 2
         && request.resource.data.city is string && request.resource.data.city.size() <= 60
         && request.resource.data.device in ['phone', 'desktop']
-        && request.resource.data.ref is string && request.resource.data.ref.size() <= 100;
+        && request.resource.data.ref is string && request.resource.data.ref.size() <= 100
+        && counters(request.resource.data);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['secs', 'depth', 'sections', 'clicks'])
+        && counters(request.resource.data)
+        && request.resource.data.get('secs', 0) >= resource.data.get('secs', 0);
       allow read: if request.auth != null
         && request.auth.token.email == 'saeedhareez@gmail.com'
         && request.auth.token.email_verified == true;
