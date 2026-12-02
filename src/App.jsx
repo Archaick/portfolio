@@ -91,7 +91,7 @@ function Project({ p, index }) {
 }
 
 // Each block below the hero rises gently into view the first time it is scrolled to.
-const REVEAL = 'main .section-lede, .project, .partners li, .journey, .two-col > div, .contact .actions'
+const REVEAL = 'main .section-lede, .impact .glow, .project, .partners li, .journey, .two-col > div, .contact .actions'
 
 function useReveal() {
   useEffect(() => {
@@ -100,7 +100,7 @@ function useReveal() {
     els.forEach((el) => {
       el.classList.add('reveal')
       // cards in a row follow one another
-      const row = el.matches('.partners li') ? [...el.parentNode.children].indexOf(el) : el.matches('.project > *') ? 1 : 0
+      const row = el.matches('.partners li, .impact .glow') ? [...el.parentNode.children].indexOf(el) : 0
       if (row) el.style.transitionDelay = `${row * 0.12}s`
     })
     const io = new IntersectionObserver(
@@ -116,8 +116,51 @@ function useReveal() {
   }, [])
 }
 
+// Scroll position as a 0..1 number in --sp, which turns the aurora slowly as you go down.
+function useScrollVar() {
+  useEffect(() => {
+    let raf = 0
+    const set = () => {
+      raf = 0
+      const max = document.documentElement.scrollHeight - innerHeight
+      document.documentElement.style.setProperty('--sp', max > 0 ? (scrollY / max).toFixed(3) : 0)
+    }
+    const on = () => { if (!raf) raf = requestAnimationFrame(set) }
+    set()
+    addEventListener('scroll', on, { passive: true })
+    return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf) }
+  }, [])
+}
+
+// Glow widgets lean toward the pointer: --tx/--ty give the axis, --tm how far.
+function useTilt(selector) {
+  useEffect(() => {
+    if (!matchMedia('(hover: hover)').matches) return undefined
+    const els = [...document.querySelectorAll(selector)]
+    const offs = els.map((el) => {
+      el.classList.add('tilt')
+      const move = (e) => {
+        const r = el.getBoundingClientRect()
+        const x = ((e.clientX - r.left) / r.width) * 2 - 1
+        const y = ((e.clientY - r.top) / r.height) * 2 - 1
+        const m = Math.min(1, Math.hypot(x, y))
+        el.style.setProperty('--tx', x.toFixed(3))
+        el.style.setProperty('--ty', (-y).toFixed(3))
+        el.style.setProperty('--tm', m.toFixed(3))
+      }
+      const leave = () => el.style.setProperty('--tm', 0)
+      el.addEventListener('pointermove', move)
+      el.addEventListener('pointerleave', leave)
+      return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave) }
+    })
+    return () => offs.forEach((f) => f())
+  }, [selector])
+}
+
 export default function App() {
   useReveal()
+  useScrollVar()
+  useTilt('.impact .glow, .partners li')
   return (
     <>
       <div className="aurora" aria-hidden="true"><i /><i /><i /><i /></div>

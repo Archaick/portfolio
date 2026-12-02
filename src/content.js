@@ -11,6 +11,12 @@ export const profile = {
   github: 'https://github.com/Archaick',
 }
 
+// Skill tiles that fall into the hero's physics playground.
+export const tiles = [
+  'React', 'Next.js', 'Firebase', 'Arabic RTL', 'TypeScript', 'PWA', 'Tailwind',
+  'REST APIs', 'Mantine', 'Git', 'i18n', 'Audit trails', 'Payments', 'Role-based access',
+]
+
 // The glowing number widgets under the hero.
 export const impact = [
   { value: 140, suffix: '+', unit: 'Active students', foot: 'JISR · first cohort' },

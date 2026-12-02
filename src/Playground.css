@@ -1,0 +1,72 @@
+/* ---------- Physics playground ---------- */
+.playground {
+  position: relative; width: 100%; height: 100%; min-height: 420px;
+  border-radius: 36px; overflow: hidden; isolation: isolate;
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+  background: #120d3c;
+  user-select: none; -webkit-user-select: none;
+}
+/* aurora seen through ribbed glass, as before */
+.playground::before {
+  content: ''; position: absolute; inset: -20%; z-index: -2;
+  background:
+    radial-gradient(40% 55% at 75% 25%, #ff7be8 0%, transparent 70%),
+    radial-gradient(45% 60% at 25% 75%, #5b6cff 0%, transparent 70%),
+    radial-gradient(50% 40% at 60% 95%, #a35cff 0%, transparent 70%),
+    linear-gradient(160deg, #2a1f8f, #0c0830);
+  filter: blur(26px) saturate(130%);
+  animation: flow 22s ease-in-out infinite alternate;
+}
+.playground::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 0px, rgba(255, 255, 255, 0.09) 6px, rgba(255, 255, 255, 0) 11px,
+      rgba(0, 0, 0, 0.16) 14px, rgba(255, 255, 255, 0) 18px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 30%);
+}
+@media (prefers-reduced-motion: reduce) { .playground::before { animation: none; } }
+
+.pg-shelf { position: absolute; z-index: 2; left: 6%; top: 17%; width: 54%; }
+.pg-shelf .glow { width: 100%; aspect-ratio: 1 / 0.92; padding: 8% 7%; gap: 6px; }
+
+/* every moving piece is placed by transform from the physics; they start hidden above */
+.pg-tile, .pg-orb {
+  position: absolute; left: 0; top: 0; z-index: 3;
+  transform: translate(-9999px, -9999px); will-change: transform;
+  touch-action: none; cursor: grab;
+}
+.pg-tile {
+  font: 600 0.82rem/1 var(--mono); letter-spacing: 0.02em; white-space: nowrap; color: #fff;
+  padding: 11px 16px; border-radius: 999px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.10) 60%, rgba(255, 255, 255, 0.18));
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+  box-shadow: 0 10px 24px -10px rgba(10, 0, 60, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 8px rgba(20, 10, 80, 0.5);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.pg-tile:nth-child(3n) { background: linear-gradient(160deg, rgba(255, 214, 246, 0.42), rgba(193, 79, 216, 0.22) 60%, rgba(255, 255, 255, 0.16)); }
+.pg-tile:nth-child(4n) { background: linear-gradient(160deg, rgba(207, 225, 255, 0.42), rgba(63, 123, 255, 0.24) 60%, rgba(255, 255, 255, 0.16)); }
+.pg-tile.held, .pg-orb.held { cursor: grabbing; border-color: #fff; box-shadow: 0 18px 40px -12px rgba(150, 120, 255, 0.9), inset 0 1px 0 #fff; }
+.pg-orb {
+  width: 54px; height: 54px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e3dcff 12%, #8a6dff 45%, #3b20c9 78%, #1b0c6a 100%);
+  box-shadow: 0 0 28px rgba(140, 110, 255, 0.85), 0 14px 30px -10px rgba(10, 0, 60, 0.8), inset -6px -8px 14px rgba(10, 0, 60, 0.45);
+}
+
+.pg-again {
+  position: absolute; z-index: 4; right: 14px; top: 14px;
+  font: 500 0.68rem var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: #fff;
+  padding: 8px 12px; border-radius: 999px; cursor: pointer;
+  background: rgba(10, 6, 40, 0.45); border: 1px solid rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: background 0.2s, border-color 0.2s;
+}
+.pg-again:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.5); }
+.pg-again:focus-visible { outline: 2px solid var(--light); outline-offset: 3px; }
+.pg-hint {
+  position: absolute; z-index: 4; right: 20px; top: 54px;
+  font: 500 0.64rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}

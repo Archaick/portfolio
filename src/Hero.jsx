@@ -1,5 +1,6 @@
 import { profile } from './content'
 import portrait from './assets/saeed.webp'
+import Playground from './Playground'
 
 // The opening: text on the left; on the right a ribbed glass panel with aurora flowing
 // behind it, and a glowing glass widget with the headline number on top. No loader.
@@ -28,16 +29,15 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="hero-visual" aria-hidden="true">
-          <div className="fluted" />
-          <p className="fluted-note">Built end to end. Arabic, right to left, live.</p>
-          <div className="glow hero-widget">
-            <span className="badge">JISR</span>
-            <span className="num">140+</span>
-            <span className="unit">Active students</span>
-            <span className="foot">First cohort</span>
-            <span className="place">Indonesia</span>
-          </div>
+        <div className="hero-visual">
+          <Playground>
+            <div className="glow" aria-label="JISR: 140+ active students">
+              <span className="badge">JISR</span>
+              <span className="num">140+</span>
+              <span className="unit">Active students</span>
+              <span className="foot">First cohort · Indonesia</span>
+            </div>
+          </Playground>
         </div>
       </div>
 
