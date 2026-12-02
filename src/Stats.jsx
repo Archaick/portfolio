@@ -103,7 +103,8 @@ export default function Stats() {
     ]).then(([all, recent, snap]) => {
       setData({ total: all.data().count, week: recent.data().count, rows: snap.docs.map((d) => ({ id: d.id, ...d.data() })) })
     }).catch((e) => {
-      setError(e.code === 'permission-denied' ? 'This account can’t see the visits. Sign in as saeedhareez@gmail.com.' : e.message)
+      // anyone but Saeed is signed straight back out and sees nothing more
+      if (e.code === 'permission-denied') { signOut(auth); setError('No access.') } else setError(e.message)
     }).finally(() => setBusy(false))
   }, [])
 
@@ -120,9 +121,6 @@ export default function Stats() {
       <Shell>
         <div className="st-gate st-card">
           <img src="/favicon.svg" alt="" width="56" height="56" />
-          <p className="st-kicker">Private</p>
-          <h1>Visitors</h1>
-          <p className="st-muted">Who has been looking at saeed-hareez.web.app, and from where.</p>
           <button
             type="button"
             className="btn btn-light st-google"
@@ -131,7 +129,6 @@ export default function Stats() {
             <GoogleMark /> Sign in with Google
           </button>
           {error && <p className="st-error">{error}</p>}
-          <a className="st-link" href="/">← Back to site</a>
         </div>
       </Shell>
     )

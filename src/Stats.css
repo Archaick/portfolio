@@ -13,9 +13,9 @@
 }
 
 /* sign-in gate */
-.st-gate { max-width: 400px; margin: 14vh auto 0; text-align: center; padding: 40px 32px 28px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.st-gate img { border-radius: 14px; margin-bottom: 10px; box-shadow: 0 10px 40px rgba(124, 92, 255, 0.45); }
-.st-gate .st-muted { margin: 6px 0 22px; }
+.st-gate { max-width: 320px; margin: 22vh auto 0; text-align: center; padding: 36px 28px; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.st-gate img { border-radius: 14px; box-shadow: 0 10px 40px rgba(124, 92, 255, 0.45); }
+.st-gate .st-error { margin: -10px 0 0; }
 .st-google { display: inline-flex; align-items: center; gap: 10px; }
 .st-link { margin-top: 22px; color: var(--muted); font-size: 0.85rem; text-decoration: none; }
 .st-link:hover { color: var(--text); }
