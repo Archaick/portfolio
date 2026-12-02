@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import Hero from './Hero'
 import Impact from './Impact'
+import { INTROS } from './intro'
 import Journey from './Journey'
 import {
   education, experience, languages, partnerships, profile, projects, skills, smallBuilds,
@@ -191,6 +192,19 @@ function useTilt(selector) {
   }, [selector])
 }
 
+// Local preview only: switch between the opening animations and replay them.
+function IntroPicker() {
+  if (!import.meta.env.DEV) return null
+  const cur = new URLSearchParams(window.location.search).get('intro')
+  return (
+    <nav className="intro-picker" aria-label="Preview opening animation">
+      <span>Intro</span>
+      {INTROS.map((n) => <a key={n} href={`?intro=${n}`} className={cur === n ? 'on' : ''}>{n}</a>)}
+      <a href="?" className={!cur ? 'on' : ''}>none</a>
+    </nav>
+  )
+}
+
 export default function App() {
   useReveal()
   useScrollVar()
@@ -199,6 +213,7 @@ export default function App() {
     <>
       <div className="aurora" aria-hidden="true"><div className="aurora-spin"><i /><i /><i /><i /></div></div>
       <div className="grain" aria-hidden="true" />
+      <IntroPicker />
       <Hero />
       <main>
         <Impact />

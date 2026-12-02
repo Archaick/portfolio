@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { tiles } from './content'
 import './Playground.css'
+import { tileDelay } from './intro'
 
 // A glass box in the hero where Saeed's skills fall in as physical tiles, tumble and pile up,
 // then a glowing orb drops in and knocks them about. Visitors can grab, throw and stack any
@@ -139,6 +140,7 @@ export default function Playground({ children }) {
       let raf = 0
       let last = 0
       let visible = false
+      let started = tileDelay() === 0
       const loop = (t) => {
         raf = 0
         const dt = Math.min(1000 / 30, last ? t - last : 1000 / 60)
@@ -149,7 +151,8 @@ export default function Playground({ children }) {
         if (visible && !resting) raf = requestAnimationFrame(loop)
         else last = 0
       }
-      const wake = () => { if (visible && !raf) raf = requestAnimationFrame(loop) }
+      const wake = () => { if (started && visible && !raf) raf = requestAnimationFrame(loop) }
+      if (!started) setTimeout(() => { started = true; wake() }, tileDelay())
       const io = new IntersectionObserver(([e]) => {
         visible = e.isIntersecting
         if (visible) wake()
@@ -216,6 +219,8 @@ export default function Playground({ children }) {
         </span>
       ))}
       <span key={`orb-${round}`} className="pg-orb" ref={orb} aria-hidden="true" />
+      <span className="pg-pour" aria-hidden="true" />
+      <span className="pg-splash" aria-hidden="true" />
       <button type="button" className="pg-again" onClick={() => setRound((n) => n + 1)}>
         ↻ Drop again
       </button>
