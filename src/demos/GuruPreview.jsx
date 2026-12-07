@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import './GuruPreview.css'
 
-// A very small, self-playing glimpse of Tadarus Guru (the Belajar 5T app),
-// pinned to where the teacher is on the globe. One short story, on a loop:
-// a teacher logs in → gets a question → answers it → all five 5T stars light
-// up. Demo only: no real teacher, school or data.
+// A very small, self-playing glimpse of Tadarus Guru, pinned to where the
+// teacher is on the globe. One short story, on a loop: a teacher logs in →
+// gets a question → answers it → the lesson's five stars light up.
+// Demo only: no real teacher, school or data.
 
-const STARS = ['#f08a3c', '#f4ad3a', '#fbc94f', '#f2725b', '#e8577e'] // Tamhid … Tazkiyah
+const STARS = ['#f08a3c', '#f4ad3a', '#fbc94f', '#f2725b', '#e8577e'] // one star per lesson step
 const ARC = [[10, 22], [30, 13], [50, 9], [70, 13], [90, 22]]
-const QUESTION = { word: 'الْحَمْدُ', options: ['Segala puji', 'Ampunan'], answer: 0 }
+const QUESTION = { word: 'مَدْرَسَةٌ', options: ['Sekolah', 'Pasar'], answer: 0 }
 
 // each phase and how long it stays (ms)
 const PHASES = [
@@ -19,7 +19,7 @@ const PHASES = [
   ['done', 3200],
 ]
 
-export default function GuruPreview({ below = false }) {
+export default function GuruPreview({ below = false, onPhase }) {
   const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const [p, setP] = useState(still ? 4 : 0)
   const [lit, setLit] = useState(still ? 5 : 0)
@@ -30,6 +30,11 @@ export default function GuruPreview({ below = false }) {
     const id = setTimeout(() => setP((n) => (n + 1) % PHASES.length), PHASES[p][1])
     return () => clearTimeout(id)
   }, [p, still])
+
+  // tell the globe, so the teacher's login and finished lesson fly to Alnpaa
+  useEffect(() => {
+    if (!still) onPhase?.(phase)
+  }, [phase, still, onPhase])
 
   // the five stars light up one after another once the answer is right
   useEffect(() => {
@@ -90,8 +95,8 @@ export default function GuruPreview({ below = false }) {
 
         {phase === 'done' && (
           <div className="gp-done" key="done">
-            <strong>Masya Allah!</strong>
-            <small>5 bintang menyala</small>
+            <strong>Pelajaran selesai!</strong>
+            <small>Kemajuan langsung terlihat</small>
           </div>
         )}
       </div>

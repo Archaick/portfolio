@@ -8,9 +8,9 @@ import './JisrQuiz.css'
 // in Indonesian like the app: Jisri asks, you pick the Arabic word, he cheers or
 // gently says "not yet", and at the end he celebrates your score.
 const QUESTIONS = [
-  { q: 'Apa bahasa Arab “Pencipta”?', options: ['إِلَٰهٌ', 'خَالِقٌ', 'مَخْلُوقٌ'], answer: 1 },
+  { q: 'Apa bahasa Arab “Buku”?', options: ['قَلَمٌ', 'كِتَابٌ', 'بَيْتٌ'], answer: 1 },
   { q: 'Apa bahasa Arab “Ilmu”?', options: ['عِلْمٌ', 'عَمَلٌ', 'قَلْبٌ'], answer: 0 },
-  { q: 'Apa bahasa Arab “Shalat”?', options: ['صَوْمٌ', 'زَكَاةٌ', 'صَلَاةٌ'], answer: 2 },
+  { q: 'Apa bahasa Arab “Sekolah”?', options: ['سُوقٌ', 'بَابٌ', 'مَدْرَسَةٌ'], answer: 2 },
 ]
 const LETTERS = ['A', 'B', 'C']
 
@@ -56,9 +56,9 @@ export default function JisrQuiz() {
         {done ? (
           <div className="jq-done">
             <JisriBuddy key="end" mood={perfect ? 'celebrate' : 'bow'} size={96} className="jq-jisri-end" />
-            <p className="jq-big">{perfect ? 'Masya Allah, sempurna!' : 'Bagus, terus belajar!'}</p>
+            <p className="jq-big">{perfect ? 'Luar biasa, sempurna!' : 'Bagus, terus belajar!'}</p>
             <p>Kamu menjawab <strong>{score} dari {QUESTIONS.length}</strong> dengan benar.</p>
-            <p className="jq-small">Di JISR, kosakata seperti ini diambil langsung dari Al-Qur’an, hadis, dan doa sehari-hari.</p>
+            <p className="jq-small">Di JISR, kosakata dilatih lewat latihan singkat seperti ini.</p>
             <div className="jq-done-actions">
               <button type="button" className="jq-btn" onClick={restart}>Main lagi</button>
               <a className="jq-btn jq-btn-ghost" href="https://ar-jisr.web.app" target="_blank" rel="noreferrer">Buka JISR ↗</a>

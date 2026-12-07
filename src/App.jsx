@@ -8,8 +8,8 @@ import {
 
 const JisrQuiz = lazy(() => import('./demos/JisrQuiz'))
 const TadarusGlobe = lazy(() => import('./demos/TadarusGlobe'))
-const CertVerify = lazy(() => import('./demos/CertVerify'))
-const DEMOS = { quiz: JisrQuiz, globe: TadarusGlobe, cert: CertVerify }
+const HijazPortal = lazy(() => import('./demos/HijazPortal'))
+const DEMOS = { quiz: JisrQuiz, globe: TadarusGlobe, portal: HijazPortal }
 
 function Demo({ p }) {
   const Live = DEMOS[p.demo]

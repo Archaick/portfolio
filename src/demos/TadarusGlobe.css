@@ -9,22 +9,22 @@
   user-select: none; -webkit-user-select: none;
 }
 .tg-box svg { display: block; }
-.tg-grat { fill: none; stroke: rgba(150, 190, 255, 0.08); stroke-width: 0.6; }
-.tg-country { fill: #23406f; stroke: rgba(160, 195, 255, 0.28); stroke-width: 0.5; transition: fill 0.2s; }
-.tg-country.active { fill: #335a94; }
-.tg-country.program { fill: #c9a24e; stroke: #f0d48e; }
-.tg-country.program.active { fill: #e0b95e; }
-.tg-country.origin { fill: #3f9466; stroke: #8fe0b2; }
-.tg-country.origin.active { fill: #4fae7a; }
-.tg-twilight { fill: rgba(3, 8, 24, 0.18); pointer-events: none; }
-.tg-night { fill: rgba(3, 8, 24, 0.42); pointer-events: none; }
+.tg-grat { fill: none; stroke: rgba(190, 220, 255, 0.06); stroke-width: 0.5; }
+.tg-country { fill: url(#tg-land); stroke: rgba(235, 240, 210, 0.22); stroke-width: 0.45; transition: filter 0.2s; }
+.tg-country.active { filter: brightness(1.25); }
+.tg-country.program { fill: #e0b450; stroke: #fff0b8; stroke-width: 0.8; }
+.tg-country.program.active { fill: #f0c862; filter: none; }
+.tg-country.origin { fill: #2fbf86; stroke: #b6f5d8; stroke-width: 0.8; }
+.tg-country.origin.active { fill: #3fd69a; filter: none; }
+.tg-twilight { fill: rgba(2, 6, 20, 0.2); pointer-events: none; }
+.tg-night { fill: rgba(2, 6, 20, 0.45); pointer-events: none; }
+.tg-rim { fill: none; stroke: rgba(150, 205, 255, 0.55); stroke-width: 1.2; pointer-events: none; }
 .tg-line { fill: none; stroke: #e9c46a; stroke-width: 1.8; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(233, 196, 106, 0.8)); pointer-events: none; }
 .tg-dot { fill: #fff3c8; }
 .tg-pulse { fill: rgba(233, 196, 106, 0.25); stroke: rgba(233, 196, 106, 0.6); }
-.tg-holy { fill: #eaf7ef; stroke: #3f9466; stroke-width: 1.5; }
-.tg-holy.main { fill: #111; stroke: #e9c46a; stroke-width: 2; }
+.tg-hq { fill: #0b1a2e; stroke: #e9c46a; stroke-width: 2; }
 .tg-label {
-  font: 600 11px var(--sans); fill: #fff; paint-order: stroke; stroke: rgba(5, 11, 28, 0.85); stroke-width: 3px;
+  font: 700 12px var(--sans); fill: #fff; paint-order: stroke; stroke: rgba(5, 11, 28, 0.85); stroke-width: 3px;
   pointer-events: none;
 }
 
@@ -39,15 +39,15 @@
 .tg-info {
   margin: 0 12px; padding: 8px 14px; border-radius: 10px; min-height: 52px;
   background: rgba(255, 255, 255, 0.06); border: 1px solid var(--glass-border);
-  display: flex; flex-direction: column; justify-content: center; gap: 2px; font-size: 0.9rem; color: var(--muted);
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; font-size: 0.92rem; color: #d6d3f5;
 }
 .tg-info strong { color: #fff; font-size: 1rem; }
 .tg-info.origin { border-color: rgba(79, 174, 122, 0.5); }
 .tg-info.program { border-color: rgba(214, 178, 106, 0.55); }
-.tg-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px 12px; font-size: 0.75rem; color: var(--muted); }
+.tg-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px 12px; font-size: 0.8rem; color: #d6d3f5; }
 .tg-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.tg-legend i.origin { background: #3f9466; }
-.tg-legend i.program { background: #c9a24e; }
+.tg-legend i.origin { background: #2fbf86; }
+.tg-legend i.program { background: #e0b450; }
 .tg-legend i.night { background: #0b1226; border: 1px solid rgba(255, 255, 255, 0.25); }
 
 /* a teacher studying now: a small pulsing green dot at their city */
@@ -64,3 +64,37 @@
 .tg-pop .gp::after { left: calc(50% + var(--tail, 0px)); }
 .tg-legend i.learner { background: #4ade80; border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { .tg-learner-dot { animation: none; } }
+
+/* live activity: a city glows when someone logs in, a signal flies to Alnpaa, the feed updates */
+.tg-ping { fill: none; stroke: #4ade80; stroke-width: 1.6; pointer-events: none; }
+.tg-packet circle { fill: #8dffc4; filter: drop-shadow(0 0 4px #4ade80); pointer-events: none; }
+.tg-packet.done circle { fill: #ffe39a; filter: drop-shadow(0 0 4px #f4b93a); }
+.tg-packet.join circle { fill: #cfe3ff; filter: drop-shadow(0 0 4px #6aa8ff); }
+.tg-hq-flash { fill: none; stroke: #8dffc4; stroke-width: 2; pointer-events: none; }
+
+.tg-feed {
+  position: absolute; left: 12px; top: 12px; z-index: 1; width: 244px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(8, 16, 38, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px); color: #e4e9ff; font: 500 0.72rem/1.35 var(--sans); pointer-events: none;
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.7);
+}
+.tg-feed header { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 0.74rem; color: #fff; }
+.tg-feed header i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; animation: tg-ping 2s ease-out infinite; }
+.tg-feed-stats { display: flex; gap: 12px; margin: 7px 0 6px; padding-bottom: 7px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #b9c2e6; font-size: 0.66rem; }
+.tg-feed-stats b { display: block; font: 700 1rem/1.1 var(--sans); color: #fff; animation: tg-bump 0.5s ease; }
+.tg-feed ul { display: grid; gap: 4px; }
+.tg-feed li { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 7px; animation: tg-in 0.45s ease both; }
+.tg-feed li:first-child { color: #fff; }
+.tg-feed li:nth-child(3) { opacity: 0.6; }
+.tg-feed li i { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+.tg-feed li.done i { background: #f4c14f; }
+.tg-feed li.join i { background: #7fb2ff; }
+.tg-feed li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-feed li em { font-style: normal; font-size: 0.62rem; color: #9aa4cc; }
+@keyframes tg-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes tg-bump { 0% { color: #8dffc4; transform: translateY(-2px); } }
+@media (max-width: 560px) {
+  .tg-feed { width: 200px; padding: 8px 10px; }
+  .tg-feed li:nth-child(n + 2) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tg-feed header i, .tg-feed li, .tg-feed-stats b { animation: none; } }

@@ -1,22 +1,48 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { geoCentroid, geoCircle, geoContains, geoDistance, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo'
+import { geoCentroid, geoCircle, geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo'
 import { feature, merge } from 'topojson-client'
 import world from 'world-atlas/countries-110m.json'
 import GuruPreview from './GuruPreview'
 import './TadarusGlobe.css'
 
 // A light copy of Tadarus Global (markaztadarus.com/global): drag to turn the
-// Earth, tap a country, zoom with the buttons. Saudi Arabia (where Tadarus
-// began) is green, countries with programmes are gold and joined to Makkah by
-// a line of light, and the night side is shaded where it is night right now.
+// Earth, tap a country, zoom with the buttons. Saudi Arabia (home of Alnpaa,
+// which follows the programmes) is green, countries with programmes are gold and
+// joined to it by a line of light, and the night side is shaded where it is night
+// right now.
 
 const ORIGIN = 'Saudi Arabia'
 const PROGRAMS = { Indonesia: [106.8456, -6.2088] } // country → where the line lands (Jakarta)
-const HOLY = [
-  { name: 'Makkah', at: [39.8262, 21.4225], main: true },
-]
-const MAKKAH = HOLY[0].at
+const HQ = { name: 'Alnpaa', at: [39.8262, 21.4225] } // the foundation's office, Saudi Arabia
 const LEARNER = [106.8456, -6.2088] // a teacher studying now in Jakarta (demo)
+
+// Live activity (demo, not real data): every login or finished lesson in Indonesia
+// travels along the line of light to Alnpaa and lands in its live feed.
+const CITIES = [
+  ['Bandung', [107.6191, -6.9175]],
+  ['Surabaya', [112.7521, -7.2575]],
+  ['Medan', [98.6722, 3.5952]],
+  ['Makassar', [119.4327, -5.1477]],
+  ['Yogyakarta', [110.3695, -7.7956]],
+  ['Pekanbaru', [101.4478, 0.5071]],
+  ['Banjarmasin', [114.5908, -3.3186]],
+  ['Padang', [100.3543, -0.9471]],
+]
+const ACTIONS = [
+  ['login', 'Student logged in'],
+  ['done', 'Quiz finished'],
+  ['login', 'Teacher logged in'],
+  ['done', 'Lesson finished'],
+  ['join', 'New student joined'],
+]
+const TRAVEL = 1500 // ms for a signal to reach Alnpaa
+const PING = 1400 // ms a city glows when someone logs in
+const AGO = ['just now', '1 min', '2 min']
+const START_FEED = [
+  { id: -1, kind: 'done', text: 'Lesson finished · Bogor' },
+  { id: -2, kind: 'login', text: 'Student logged in · Semarang' },
+  { id: -3, kind: 'join', text: 'New school joined · Malang' },
+]
 
 const GRATICULE = geoGraticule10()
 const SPHERE = { type: 'Sphere' }
@@ -55,8 +81,8 @@ function subsolarPoint(date = new Date()) {
 
 function describe(name) {
   if (!name) return null
-  if (name === ORIGIN) return { name, kind: 'origin', text: 'Where the programme began: Makkah, Saudi Arabia.' }
-  if (PROGRAMS[name]) return { name, kind: 'program', text: 'Programmes run here, followed live from Saudi Arabia.' }
+  if (name === ORIGIN) return { name, kind: 'origin', text: 'Home of Alnpaa, which follows every programme live.' }
+  if (PROGRAMS[name]) return { name, kind: 'program', text: 'Teachers and students learn here; Alnpaa sees their progress live.' }
   return { name, kind: 'none', text: 'No Tadarus programme here yet.' }
 }
 
@@ -75,6 +101,41 @@ export default function TadarusGlobe() {
   const opened = useRef(false)
   const sun = useMemo(() => subsolarPoint(), [])
   const reduceMotion = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, [])
+  // live activity: signals in flight, cities glowing, and Alnpaa's feed
+  const packets = useRef([])
+  const pings = useRef([])
+  const clock = useRef(0)
+  const hqFlash = useRef(-1e9)
+  const nextId = useRef(1)
+  const [feed, setFeed] = useState(START_FEED)
+  const [today, setToday] = useState(1284)
+
+  const send = useCallback((at, kind, text) => {
+    if (reduceMotion) return
+    const now = performance.now()
+    if (packets.current.some((p) => p.text === text && now - p.start < 1000)) return // same event twice
+    const id = nextId.current++
+    pings.current.push({ id, at, start: now })
+    packets.current.push({ id, kind, text, start: now + 300, along: geoInterpolate(at, HQ.at) })
+  }, [reduceMotion])
+
+  const onGuruPhase = useCallback((phase) => {
+    if (phase === 'login') send(LEARNER, 'login', 'Teacher logged in · Jakarta')
+    if (phase === 'done') send(LEARNER, 'done', 'Lesson finished · Jakarta')
+  }, [send])
+
+  // other teachers and students across Indonesia, every few seconds while the globe is seen
+  useEffect(() => {
+    if (!onScreen || reduceMotion) return undefined
+    let n = 0
+    const id = setInterval(() => {
+      const [city, at] = CITIES[n % CITIES.length]
+      const [kind, verb] = ACTIONS[n % ACTIONS.length]
+      n += 1
+      send(at, kind, `${verb} · ${city}`)
+    }, 2900)
+    return () => clearInterval(id)
+  }, [onScreen, reduceMotion, send])
 
   useEffect(() => {
     const el = box.current
@@ -119,6 +180,19 @@ export default function TadarusGlobe() {
       const m = motion.current
       const v = view.current
       let moved = false
+      clock.current = now
+      if (packets.current.length || pings.current.length || now - hqFlash.current < 1000) {
+        const landed = packets.current.filter((p) => now - p.start >= TRAVEL)
+        if (landed.length) {
+          packets.current = packets.current.filter((p) => now - p.start < TRAVEL)
+          hqFlash.current = now
+          setFeed((f) => [...landed.reverse().map(({ id, kind, text }) => ({ id, kind, text })), ...f].slice(0, 3))
+          const logins = landed.filter((p) => p.kind !== 'done').length
+          if (logins) setToday((t) => t + logins)
+        }
+        pings.current = pings.current.filter((p) => now - p.start < PING)
+        redraw()
+      }
       if (m.flight) {
         const t = clamp((now - m.flight.start) / m.flight.ms, 0, 1)
         const e = ease(t)
@@ -159,6 +233,8 @@ export default function TadarusGlobe() {
   const visible = (p) => geoDistance(p, centre) < Math.PI / 2 - 0.03
 
   const cx = size.w / 2
+  const lx = cx - scale * 0.45 // where the light falls
+  const ly = size.h / 2 - scale * 0.5
   const countryAt = (x, y) => {
     const dx = x - cx
     const dy = y - size.h / 2
@@ -220,7 +296,7 @@ export default function TadarusGlobe() {
 
   const night = geoCircle().center([sun[0] + 180, -sun[1]]).radius(90)()
   const twilight = geoCircle().center([sun[0] + 180, -sun[1]]).radius(96)()
-  const lines = Object.values(PROGRAMS).map((to) => ({ type: 'LineString', coordinates: [MAKKAH, to] }))
+  const lines = Object.values(PROGRAMS).map((to) => ({ type: 'LineString', coordinates: [HQ.at, to] }))
   const info = describe(selected || hover)
 
   return (
@@ -235,19 +311,36 @@ export default function TadarusGlobe() {
         onPointerLeave={() => setHover(null)}
         style={{ cursor: hover ? 'pointer' : 'grab' }}
         role="img"
-        aria-label="Interactive globe: Tadarus began in Makkah, Saudi Arabia, and has programmes in Indonesia."
+        aria-label="Interactive globe: Alnpaa in Saudi Arabia follows Tadarus programmes in Indonesian schools live."
       >
         <svg width={size.w} height={size.h} aria-hidden="true">
           <defs>
-            <radialGradient id="tg-ocean" cx="38%" cy="32%" r="75%">
-              <stop offset="0" stopColor="#1d4f9a" />
-              <stop offset="0.6" stopColor="#0f2e66" />
-              <stop offset="1" stopColor="#081a40" />
+            {/* light comes from the upper left: everything is lit from the same point */}
+            <radialGradient id="tg-ocean" gradientUnits="userSpaceOnUse" cx={lx} cy={ly} r={scale * 1.55}>
+              <stop offset="0" stopColor="#2a74c9" />
+              <stop offset="0.45" stopColor="#14508f" />
+              <stop offset="0.8" stopColor="#0a2f5e" />
+              <stop offset="1" stopColor="#041a3a" />
+            </radialGradient>
+            <radialGradient id="tg-land" gradientUnits="userSpaceOnUse" cx={lx} cy={ly} r={scale * 1.55}>
+              <stop offset="0" stopColor="#7f9a5e" />
+              <stop offset="0.5" stopColor="#55703f" />
+              <stop offset="1" stopColor="#2b3c24" />
+            </radialGradient>
+            <radialGradient id="tg-shade" cx="50%" cy="50%" r="50%">
+              <stop offset="0.62" stopColor="#020816" stopOpacity="0" />
+              <stop offset="0.9" stopColor="#020816" stopOpacity="0.32" />
+              <stop offset="1" stopColor="#020816" stopOpacity="0.62" />
+            </radialGradient>
+            <radialGradient id="tg-spec" gradientUnits="userSpaceOnUse" cx={lx} cy={ly} r={scale * 0.7}>
+              <stop offset="0" stopColor="#ffffff" stopOpacity="0.2" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
             </radialGradient>
             <radialGradient id="tg-air" cx="50%" cy="50%" r="50%">
-              <stop offset="0.86" stopColor="#5fa8ff" stopOpacity="0" />
-              <stop offset="0.93" stopColor="#5fa8ff" stopOpacity="0.28" />
-              <stop offset="1" stopColor="#5fa8ff" stopOpacity="0" />
+              <stop offset="0.84" stopColor="#7cc4ff" stopOpacity="0" />
+              <stop offset="0.87" stopColor="#7cc4ff" stopOpacity="0.45" />
+              <stop offset="0.93" stopColor="#4f9dff" stopOpacity="0.16" />
+              <stop offset="1" stopColor="#4f9dff" stopOpacity="0" />
             </radialGradient>
           </defs>
           <circle cx={cx} cy={size.h / 2} r={scale * 1.16} fill="url(#tg-air)" />
@@ -266,6 +359,9 @@ export default function TadarusGlobe() {
           })}
           <path d={path(twilight)} className="tg-twilight" />
           <path d={path(night)} className="tg-night" />
+          <path d={path(SPHERE)} fill="url(#tg-spec)" pointerEvents="none" />
+          <path d={path(SPHERE)} fill="url(#tg-shade)" pointerEvents="none" />
+          <path d={path(SPHERE)} className="tg-rim" />
           {lines.map((l, i) => <path key={i} d={path(l) || ''} className="tg-line" />)}
           {Object.entries(PROGRAMS).map(([name, at]) => visible(at) && (
             <g key={name} transform={`translate(${projection(at)})`}>
@@ -273,12 +369,34 @@ export default function TadarusGlobe() {
               <circle r="3.4" className="tg-dot" />
             </g>
           ))}
-          {HOLY.map((h) => visible(h.at) && (
-            <g key={h.name} transform={`translate(${projection(h.at)})`}>
-              <circle r={h.main ? 5 : 3.5} className={h.main ? 'tg-holy main' : 'tg-holy'} />
-              <text x={h.main ? 9 : 7} y="4" className="tg-label">{h.name}</text>
+          {pings.current.map((p) => {
+            if (!visible(p.at)) return null
+            const t = clamp((clock.current - p.start) / PING, 0, 1)
+            return <circle key={p.id} transform={`translate(${projection(p.at)})`} r={3 + 16 * t} className="tg-ping" opacity={1 - t} />
+          })}
+          {packets.current.map((p) => {
+            const t = clamp((clock.current - p.start) / TRAVEL, 0, 1)
+            if (t <= 0) return null
+            const e = ease(t)
+            return (
+              <g key={p.id} className={`tg-packet ${p.kind}`}>
+                {[0.09, 0.06, 0.03, 0].map((lag, k) => {
+                  const at = p.along(Math.max(0, e - lag))
+                  return visible(at) && <circle key={k} transform={`translate(${projection(at)})`} r={k === 3 ? 4 : 1.4 + k * 0.6} opacity={0.25 + k * 0.25} />
+                })}
+              </g>
+            )
+          })}
+          {visible(HQ.at) && (
+            <g transform={`translate(${projection(HQ.at)})`}>
+              {clock.current - hqFlash.current < 1000 && (() => {
+                const t = (clock.current - hqFlash.current) / 1000
+                return <circle r={5 + 18 * t} className="tg-hq-flash" opacity={1 - t} />
+              })()}
+              <circle r="5" className="tg-hq" />
+              <text x="9" y="4" className="tg-label">{HQ.name}</text>
             </g>
-          ))}
+          )}
         </svg>
 
         {visible(LEARNER) && (() => {
@@ -305,12 +423,29 @@ export default function TadarusGlobe() {
                   style={{ left, top: y, '--tail': `${x - left}px` }}
                   onPointerDown={(e) => e.stopPropagation()}
                 >
-                  <GuruPreview below={below} />
+                  <GuruPreview below={below} onPhase={onGuruPhase} />
                 </div>
               )}
             </>
           )
         })()}
+
+        <div className="tg-feed" aria-hidden="true">
+          <header><i /> Alnpaa · Live activity</header>
+          <div className="tg-feed-stats">
+            <span><b key={today}>{today.toLocaleString('en-US')}</b> logins today</span>
+            <span><b>36</b> active schools</span>
+          </div>
+          <ul>
+            {feed.map((r, k) => (
+              <li key={r.id} className={r.kind}>
+                <i />
+                <span>{r.text}</span>
+                <em>{AGO[k]}</em>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <div className="tg-tools">
           <button type="button" onClick={() => zoomBy(1.5)} aria-label="Zoom in">+</button>
@@ -330,9 +465,9 @@ export default function TadarusGlobe() {
         )}
       </div>
       <ul className="tg-legend">
-        <li><i className="origin" /> Where it began</li>
+        <li><i className="origin" /> Alnpaa, Saudi Arabia</li>
         <li><i className="program" /> Programmes</li>
-        <li><i className="learner" /> Studying now</li>
+        <li><i className="learner" /> Learning now</li>
         <li><i className="night" /> Night right now</li>
       </ul>
     </div>
