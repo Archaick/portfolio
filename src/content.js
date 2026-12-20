@@ -77,6 +77,21 @@ export const projects = [
     stack: ['Next.js', 'next-intl', 'Mantine', 'Firebase'],
     demo: 'portal',
   },
+  {
+    id: 'campaign',
+    flag: 'Concept · NGO campaign website',
+    name: 'Campaign map & town explainer',
+    tagline: 'The interactive core of an advocacy website: where every country stands, how that changed, and what it means for one town',
+    problem: 'Campaign websites often list facts that visitors scroll past. A diplomat, journalist or supporter should see in seconds where their own country stands, and understand the harm the campaign is about, without graphic images.',
+    built: [
+      'A world map coloured by who has signed, with layers, a month-by-month play button and figures that recalculate from the data',
+      'A country check, a share link that opens the map at the chosen month, and the data as a CSV download',
+      'An illustrated village street at three moments (the attack, weeks after, years after), usable by keyboard',
+      'Built so staff update one table and the map, figures and country pages all follow',
+    ],
+    stack: ['React', 'd3-geo', 'Firebase'],
+    demo: 'campaign',
+  },
 ]
 
 export const smallBuilds = []
