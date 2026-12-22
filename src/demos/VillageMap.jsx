@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BUILDINGS, PLANNED, indexOf } from '../village/layout'
 import { FACES, METAL, POINTS, at, mix } from '../village/starShape'
 import still from '../assets/village.webp'
@@ -34,6 +34,19 @@ export default function VillageMap() {
   const canvas = useRef(null)
   const scene = useRef(null)
   const pins = useRef({})
+  const spots = useRef(null)
+  const place = useCallback((at) => {
+    spots.current = at
+    for (const { id } of PLANNED) {
+      const el = pins.current[id]
+      const p = at[indexOf(id)]
+      if (!el) continue
+      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`
+      el.style.zIndex = Math.max(1, Math.round(p.y))
+    }
+  }, [])
+  // the numbers arrive after the first drawing, and nothing is drawn again until someone touches the map
+  useLayoutEffect(() => { if (live && spots.current) place(spots.current) }, [live, place])
   const latest = useRef({ hour, home })
   useEffect(() => { latest.current = { hour, home } })
   useEffect(() => { scene.current?.hour({ minutes: HOURS[hour][1], ...SUN }, !calm()) }, [hour])
@@ -45,15 +58,6 @@ export default function VillageMap() {
     let gone = false
     let sizes
     const drop = () => { sizes?.disconnect(); scene.current?.dispose(); scene.current = null }
-    const place = (spots) => {
-      for (const { id } of PLANNED) {
-        const el = pins.current[id]
-        const p = spots[indexOf(id)]
-        if (!el) continue
-        el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`
-        el.style.zIndex = Math.max(1, Math.round(p.y))
-      }
-    }
     const start = async () => {
       try {
         const { createScene } = await import('../village/scene')
@@ -87,7 +91,7 @@ export default function VillageMap() {
     }, { rootMargin: '300px 0px' })
     io.observe(box.current)
     return () => { gone = true; io.disconnect(); drop() }
-  }, [])
+  }, [place])
 
   // sideways turns the village, up and down still scrolls the page, a tap goes to a home
   const finger = useRef(null)

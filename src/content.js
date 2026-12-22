@@ -66,9 +66,11 @@ export const projects = [
   },
   {
     id: 'village',
-    role: 'Web developer. A real village, shown with its agreement. The points here are examples.',
+    role: 'Web developer, for Baitullah Al-Hijaz. A real village, shown with its agreement. The points here are examples.',
     name: 'A village you can watch grow',
-    tagline: 'Donors sponsor homes around a mosque in West Sumatra, and see the good it does in real time',
+    tagline: 'At Baitullah Al-Hijaz, a mosque in West Sumatra, donors sponsor the homes around it and see the good it does in real time',
+    url: 'https://baitullah-alhijaz.web.app/en',
+    host: 'baitullah-alhijaz.web.app',
     problem: 'Join a class or an activity, and your home earns a star. Families have a reason to take part, and donors see the progress as it happens: in the mosque, in education, and in the care of orphans and widows.',
     built: [
       'The real village in 3D, with its lanes, its homes and the light of every hour',
