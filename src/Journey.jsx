@@ -1,138 +1,92 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { journey } from './content'
-import './Journey.css'
 
 const PHOTOS = import.meta.glob('./assets/journey/*.webp', { eager: true, import: 'default' })
-const photoOf = (key) => PHOTOS[`./assets/journey/${key}.webp`]
+const n = journey.length
+const wrap = (i) => ((i % n) + n) % n
 
-// shortest signed distance from the front around the ring, so the last photo sits left of the first
-function ring(i, active, n) {
-  let off = i - active
-  if (off > n / 2) off -= n
-  if (off < -n / 2) off += n
-  return off
-}
-
-// A coverflow of field photos floating in space: the photo in front is lit and sharp, the
-// others turn away and fade. Drag, swipe, arrow keys, the buttons or a dot all move it.
+// The photo in front is lit; its neighbours turn away into the dark. Swipe, drag, the arrow keys,
+// the buttons, a dot or a tap on a neighbour move it. `pos` only counts up or down and the photos
+// repeat along it, so going round never sends a card flying back across the others.
 export default function Journey() {
-  const n = journey.length
-  const [active, setActive] = useState(0)
-  const [drag, setDrag] = useState(0) // live drag offset in px
-  const start = useRef(null)
-  const stage = useRef(null)
-  const prevActive = useRef(0) // the front photo before this move, to spot wrap-around jumps
-  useEffect(() => { prevActive.current = active }, [active])
-
-  const go = useCallback((i) => setActive((i + n) % n), [n])
-
-  // keyboard: only while the carousel has focus, so the page still scrolls normally
-  const onKey = (e) => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(active + 1) }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(active - 1) }
-  }
-
-  const onDown = (e) => {
-    start.current = { x: e.clientX, id: e.pointerId }
-    stage.current?.setPointerCapture?.(e.pointerId)
-  }
-  const onMove = (e) => {
-    if (!start.current) return
-    setDrag(e.clientX - start.current.x)
-  }
-  const onUp = () => {
-    if (!start.current) return
-    const w = stage.current?.offsetWidth || 600
-    const steps = Math.round(-drag / (w * 0.32))
-    if (steps) go(active + steps)
-    else if (Math.abs(drag) > 40) go(active + (drag < 0 ? 1 : -1))
-    start.current = null
-    setDrag(0)
-  }
-
-  // tapping a side photo brings it to the front
-  const pick = (i) => { if (Math.abs(drag) < 6) setActive(i) }
-
-  // no autoplay: the page may be shown on projectors (see HANDOVER), and it lets people read
-  // preload the neighbours once the carousel is near, so swiping never shows a blank card
-  useEffect(() => {
-    const el = stage.current
-    if (!el || !('IntersectionObserver' in window)) return undefined
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
-      journey.forEach((p) => { const im = new Image(); im.src = photoOf(p.img) })
-      io.disconnect()
-    }, { rootMargin: '400px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
+  const [pos, setPos] = useState(0)
+  const [drag, setDrag] = useState(null) // how far a finger has pulled, in photos; null when let go
+  const from = useRef(null)
+  const pull = drag ?? 0
+  const middle = pos - Math.round(pull)
+  const active = wrap(pos)
   const cur = journey[active]
-  const dragShare = drag / ((stage.current?.offsetWidth || 600) * 0.32)
+
+  const down = (e) => {
+    if (e.button !== 0) return
+    from.current = e.clientX
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const reach = (e) => (e.clientX - from.current) / (e.currentTarget.offsetHeight * 0.95)
+  const move = (e) => { if (from.current !== null) setDrag(Math.max(-2, Math.min(2, reach(e)))) }
+  const up = (e) => {
+    if (from.current === null) return
+    const by = reach(e)
+    if (Math.abs(e.clientX - from.current) < 6) {
+      const slot = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]')
+      if (slot) setPos(Number(slot.dataset.slot))
+    } else if (Math.abs(by) > 0.12) {
+      setPos(pos - (Math.round(by) || Math.sign(by)))
+    }
+    from.current = null
+    setDrag(null)
+  }
+  const cancel = () => { from.current = null; setDrag(null) }
+  const key = (e) => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (by) { e.preventDefault(); setPos(pos + by) }
+  }
+  const choose = (i) => {
+    const by = wrap(i - active)
+    setPos(pos + (by > n / 2 ? by - n : by))
+  }
 
   return (
-    <div className="journey">
+    <div className="carousel" role="group" aria-roledescription="carousel" aria-label="Photos from visits and community work">
       <div
-        ref={stage}
-        className={`jr-stage ${drag ? 'dragging' : ''}`}
-        role="group"
-        aria-roledescription="carousel"
-        aria-label="Field work and travel photos"
+        className={`stage ${drag === null ? '' : 'dragging'}`}
         tabIndex={0}
-        onKeyDown={onKey}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
+        role="group"
+        aria-label="Use the left and right arrow keys to change the photo"
+        onKeyDown={key}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={cancel}
       >
-        {journey.map((p, i) => {
-          const off = ring(i, active, n)
-          const o = off + dragShare
-          const a = Math.abs(o)
-          // a card wrapping from one end to the other jumps there instead of flying across
-          const jump = Math.abs(ring(i, prevActive.current, n) - off) > 1
+        {[-2, -1, 0, 1, 2].map((d) => {
+          const slot = middle + d
+          const x = journey[wrap(slot)]
+          const o = slot - pos + pull
           return (
             <figure
-              key={p.img}
-              className={`jr-card ${off === 0 ? 'is-front' : ''} ${jump ? 'jump' : ''}`}
-              style={{
-                '--o': o,
-                '--a': a,
-                zIndex: 100 - Math.round(a * 10),
-                opacity: a > 2.4 ? 0 : 1,
-              }}
-              aria-hidden={off !== 0}
-              onClick={() => pick(i)}
+              key={slot}
+              data-slot={slot}
+              aria-hidden={slot !== pos}
+              style={{ '--o': o, '--a': Math.abs(o), zIndex: 10 - Math.round(Math.abs(o) * 4), opacity: Math.max(0, Math.min(1, (1.9 - Math.abs(o)) * 2)) }}
             >
-              <img src={photoOf(p.img)} alt={p.alt} loading="lazy" draggable="false" />
+              <img src={PHOTOS[`./assets/journey/${x.img}.webp`]} alt={x.alt} loading="lazy" draggable="false" />
             </figure>
           )
         })}
       </div>
-
-      <div className="jr-caption" aria-live="polite">
-        <p className="jr-count">{String(active + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}</p>
-        <h3 key={cur.img}>{cur.title}</h3>
-        {cur.titleAr && <p className="jr-ar" lang="ar" dir="rtl">{cur.titleAr}</p>}
-        {(cur.place || cur.when) && <p className="jr-place">{[cur.place, cur.when].filter(Boolean).join(' · ')}</p>}
-      </div>
-
-      <div className="jr-controls">
-        <button type="button" className="jr-btn" onClick={() => go(active - 1)} aria-label="Previous photo">←</button>
-        <div className="jr-dots" role="tablist" aria-label="Choose a photo">
-          {journey.map((p, i) => (
-            <button
-              key={p.img}
-              type="button"
-              role="tab"
-              aria-selected={i === active}
-              aria-label={p.title}
-              className={i === active ? 'on' : ''}
-              onClick={() => setActive(i)}
-            />
-          ))}
+      <div className="carousel-foot">
+        <button type="button" onClick={() => setPos(pos - 1)} aria-label="Previous photo">←</button>
+        <div aria-live="polite">
+          <strong>{cur.title}</strong>
+          <span>{[cur.place, cur.when].filter(Boolean).join(', ')}</span>
         </div>
-        <button type="button" className="jr-btn" onClick={() => go(active + 1)} aria-label="Next photo">→</button>
+        <button type="button" onClick={() => setPos(pos + 1)} aria-label="Next photo">→</button>
+      </div>
+      <div className="dots">
+        {journey.map((x, i) => (
+          <button key={x.img} type="button" aria-label={x.title} aria-current={i === active} onClick={() => choose(i)} />
+        ))}
       </div>
     </div>
   )

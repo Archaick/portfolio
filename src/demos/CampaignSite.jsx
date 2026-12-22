@@ -147,7 +147,7 @@ function WorldMap() {
             <g key={p.city} transform={`translate(${p.xy})`} className="cs-dot"><circle r="7" /><circle r="3" /><title>{p.city}: member groups</title></g>
           ))}
         </svg>
-        <span className="cs-demo">Demo data · fictional pledge</span>
+        <span className="cs-demo">Demo data, fictional pledge</span>
       </div>
 
       <div className={`cs-info ${info ? info.kind : ''}`} aria-live="polite">
@@ -171,8 +171,8 @@ function WorldMap() {
           ))}
         </fieldset>
         <div className="cs-actions">
-          <button type="button" onClick={share}>↗ Share map</button>
-          <button type="button" onClick={download}>↓ Data (CSV)</button>
+          <button type="button" onClick={share}>Share map</button>
+          <button type="button" onClick={download}>Download data (CSV)</button>
         </div>
       </div>
       <p className="cs-note" role="status">{note}</p>
@@ -181,8 +181,9 @@ function WorldMap() {
 }
 
 // ---------- the street ----------
-// Homes in the style of a village street (tin roofs, plaster and plank walls, porches),
-// drawn plainly. Never people: what changes is the street itself.
+// The same five homes twice: this plain drawing, and over it the photographed 3D street
+// (street3d.js) once it has loaded, where the browser can draw it. Never people: what
+// changes is the street itself.
 const GROUND = 252
 const HOMES = [
   { x: 28, w: 128, h: 84, wall: '#e9dcc4', roof: '#9aa3a8', patch: '#a0623e', plank: false, porch: true, washing: true },
@@ -247,6 +248,28 @@ function Street() {
   const p = PHASES[phase]
   const look = LOOKS[p.id]
   const tabs = useRef([])
+  const host = useRef(null)
+  const street = useRef(null)
+  const [pins, setPins] = useState(null) // set once the 3D street is showing
+  useEffect(() => {
+    let gone = false
+    let ro
+    import('./street3d').then((m) => m.createStreet(host.current)).then((made) => {
+      if (gone) { made.dispose(); return }
+      street.current = made
+      made.show(PHASES[0].id)
+      const place = () => {
+        made.resize()
+        setPins(Object.fromEntries(PHASES.map((ph) => [ph.id, made.pins(ph.id)])))
+      }
+      place()
+      ro = new ResizeObserver(place)
+      ro.observe(host.current)
+    }).catch(() => {}) // the drawing stays
+    return () => { gone = true; ro?.disconnect(); street.current?.dispose(); street.current = null }
+  }, [])
+  useEffect(() => { street.current?.show(p.id) }, [p.id])
+  const spot = (i) => pins?.[p.id][i] ?? p.points[i]
   const pick = (i) => { setPhase(i); setPoint(0) }
   const keys = (e) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -302,8 +325,9 @@ function Street() {
             </g>
           )}
         </svg>
+        <div ref={host} className={`st-real ${pins ? 'on' : ''}`} aria-hidden="true" />
         {p.points.map((pt, i) => (
-          <button key={pt.title} type="button" className={`st-pin ${i === point ? 'on' : ''}`} style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
+          <button key={pt.title} type="button" className={`st-pin ${i === point ? 'on' : ''}`} style={{ left: `${spot(i).x}%`, top: `${spot(i).y}%` }}
             onClick={() => setPoint(i)} aria-pressed={i === point} aria-label={`${i + 1}. ${pt.title}`}>{i + 1}</button>
         ))}
       </div>
@@ -321,7 +345,7 @@ export default function CampaignSite() {
   return (
     <div className="cs">
       <div className="cs-bar">
-        <span className="cs-brand"><i aria-hidden="true" /> Safer Cities <small>campaign site · concept</small></span>
+        <span className="cs-brand"><i aria-hidden="true" /> Safer Cities <small>Concept</small></span>
         <div className="cs-tabs" role="group" aria-label="Show">
           <button type="button" aria-pressed={tab === 'map'} onClick={() => setTab('map')}>Where countries stand</button>
           <button type="button" aria-pressed={tab === 'street'} onClick={() => setTab('street')}>What happens in a town</button>

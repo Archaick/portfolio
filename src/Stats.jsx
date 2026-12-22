@@ -3,6 +3,7 @@ import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signO
 import { collection, deleteDoc, doc, getCountFromServer, getDocs, getFirestore, limit, orderBy, query } from 'firebase/firestore'
 import { app } from './firebase'
 import { OWNER_KEY, SECTIONS } from './visits'
+import './Stats.base.css'
 import './Stats.css'
 
 // Saeed's private visitor page, at /#stats. Linked from nowhere. Sign in with Google; the

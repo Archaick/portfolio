@@ -15,8 +15,8 @@ const MAX_SECS = 4 * 3600
 
 // The parts of the page whose arrival we note, in page order.
 export const SECTIONS = [
-  ['Hero', '.hero'], ['Impact', '#impact'], ['Projects', '#work'], ['Partnerships', '#work + section'],
-  ['On the ground', '#journey'], ['Experience', '.two-col'], ['Contact', '#contact'],
+  ['Hero', '.hero'], ['Projects', '#work'], ['Partnerships', '#agreements'],
+  ['On the ground', '#journey'], ['Experience', '#experience'], ['Contact', '#contact'],
 ]
 
 // Which browser and system, and the phone model where the browser tells us (Chrome on
@@ -43,17 +43,15 @@ const arr = (a) => ({ arrayValue: a.length ? { values: a.map(str) } : {} })
 
 // What a pressed link or button means, or null for things not worth noting.
 function labelFor(el) {
-  if (el.matches('.pg-tile, .pg-orb')) return 'Played with tiles'
   const a = el.closest('a, button')
   if (!a) return null
   const href = a.getAttribute('href') || ''
-  const project = a.closest('.project')?.querySelector('h3')?.textContent
+  const project = a.closest('.project')?.querySelector('h2')?.textContent
   if (href.startsWith('mailto:')) return 'Email'
   if (href.includes('linkedin.com')) return 'LinkedIn'
   if (href.includes('github.com')) return 'GitHub'
   if (project && a.matches('a')) return `Live: ${project}`
   if (project && a.matches('.more') && a.getAttribute('aria-expanded') === 'false') return `Details: ${project}`
-  if (a.matches('.pg-again')) return 'Drop again'
   return null
 }
 
@@ -120,7 +118,7 @@ export function countVisit() {
         }
         io.unobserve(e.target)
       }
-    }, { threshold: 0.25 })
+    }, { rootMargin: '-40% 0px' })
     for (const [name, sel] of SECTIONS) {
       const el = document.querySelector(sel)
       if (el) { el.dataset.visitSection = name; io.observe(el) }

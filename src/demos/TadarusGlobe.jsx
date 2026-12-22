@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { geoCentroid, geoCircle, geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo'
-import { feature, merge } from 'topojson-client'
-import world from 'world-atlas/countries-110m.json'
+import { geoCircle, geoContains, geoDistance, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo'
+import { COUNTRIES } from '../space/countries'
+import SpaceEarth from '../space/SpaceEarth'
 import GuruPreview from './GuruPreview'
 import './TadarusGlobe.css'
 
 // A light copy of Tadarus Global (markaztadarus.com/global): drag to turn the
 // Earth, tap a country, zoom with the buttons. Saudi Arabia (home of Alnpaa,
 // which follows the programmes) is green, countries with programmes are gold and
-// joined to it by a line of light, and the night side is shaded where it is night
-// right now.
+// joined to it by a line of light. Under the map is the real Earth, as on the site: day
+// and night where they truly are this minute, city lights, clouds and air (SpaceEarth).
+// Without WebGL the map keeps a plain drawing of its own.
 
 const ORIGIN = 'Saudi Arabia'
 const PROGRAMS = { Indonesia: [106.8456, -6.2088] } // country → where the line lands (Jakarta)
@@ -39,31 +40,15 @@ const TRAVEL = 1500 // ms for a signal to reach Alnpaa
 const PING = 1400 // ms a city glows when someone logs in
 const AGO = ['just now', '1 min', '2 min']
 const START_FEED = [
-  { id: -1, kind: 'done', text: 'Lesson finished · Bogor' },
-  { id: -2, kind: 'login', text: 'Student logged in · Semarang' },
-  { id: -3, kind: 'join', text: 'New school joined · Malang' },
+  { id: -1, kind: 'done', text: 'Lesson finished, Bogor' },
+  { id: -2, kind: 'login', text: 'Student logged in, Semarang' },
+  { id: -3, kind: 'join', text: 'New school joined, Malang' },
 ]
 
-const GRATICULE = geoGraticule10()
 const SPHERE = { type: 'Sphere' }
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const wrap = (a, b) => ((((b - a) % 360) + 540) % 360) - 180
-
-// Countries, with historic Palestine drawn as one shape (as on the real site).
-const COUNTRIES = (() => {
-  const geoms = world.objects.countries.geometries
-  const parts = ['376', '275']
-  const palestine = {
-    type: 'Feature',
-    properties: { name: 'Palestine' },
-    geometry: merge(world, geoms.filter((g) => parts.includes(g.id))),
-  }
-  return [
-    ...feature(world, { type: 'GeometryCollection', geometries: geoms.filter((g) => !parts.includes(g.id)) }).features,
-    palestine,
-  ].map((f) => ({ name: f.properties.name, feature: f, centre: geoCentroid(f) }))
-})()
 
 /** Where the sun is overhead now, [lon, lat]. */
 function subsolarPoint(date = new Date()) {
@@ -96,6 +81,7 @@ export default function TadarusGlobe() {
   const [selected, setSelected] = useState(null)
   const [hover, setHover] = useState(null)
   const [onScreen, setOnScreen] = useState(false)
+  const [real, setReal] = useState(false) // the real Earth is drawn under the map
   // the Tadarus Guru preview: opens by itself the first time the globe is seen, or from the bubble
   const [guru, setGuru] = useState(false)
   const opened = useRef(false)
@@ -120,8 +106,8 @@ export default function TadarusGlobe() {
   }, [reduceMotion])
 
   const onGuruPhase = useCallback((phase) => {
-    if (phase === 'login') send(LEARNER, 'login', 'Teacher logged in · Jakarta')
-    if (phase === 'done') send(LEARNER, 'done', 'Lesson finished · Jakarta')
+    if (phase === 'login') send(LEARNER, 'login', 'Teacher logged in, Jakarta')
+    if (phase === 'done') send(LEARNER, 'done', 'Lesson finished, Jakarta')
   }, [send])
 
   // other teachers and students across Indonesia, every few seconds while the globe is seen
@@ -132,7 +118,7 @@ export default function TadarusGlobe() {
       const [city, at] = CITIES[n % CITIES.length]
       const [kind, verb] = ACTIONS[n % ACTIONS.length]
       n += 1
-      send(at, kind, `${verb} · ${city}`)
+      send(at, kind, `${verb}, ${city}`)
     }, 2900)
     return () => clearInterval(id)
   }, [onScreen, reduceMotion, send])
@@ -221,7 +207,7 @@ export default function TadarusGlobe() {
     if (guru) flyTo({ lambda: -LEARNER[0] + 18, phi: -14, zoom: 1.1 })
   }, [guru, flyTo])
 
-  const base = Math.min(size.w, size.h) * 0.42
+  const base = Math.min(size.w * 0.47, size.h * 0.455)
   const scale = base * view.current.zoom
   const projection = geoOrthographic()
     .translate([size.w / 2, size.h / 2])
@@ -300,7 +286,7 @@ export default function TadarusGlobe() {
   const info = describe(selected || hover)
 
   return (
-    <div className="tg">
+    <div className={`tg ${real ? 'real' : ''}`}>
       <div
         ref={box}
         className="tg-box"
@@ -313,6 +299,7 @@ export default function TadarusGlobe() {
         role="img"
         aria-label="Interactive globe: Alnpaa in Saudi Arabia follows Tadarus programmes in Indonesian schools live."
       >
+        <SpaceEarth view={view.current} size={size} scale={scale} sun={sun} onReady={setReal} />
         <svg width={size.w} height={size.h} aria-hidden="true">
           <defs>
             {/* light comes from the upper left: everything is lit from the same point */}
@@ -343,9 +330,8 @@ export default function TadarusGlobe() {
               <stop offset="1" stopColor="#4f9dff" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <circle cx={cx} cy={size.h / 2} r={scale * 1.16} fill="url(#tg-air)" />
-          <path d={path(SPHERE)} fill="url(#tg-ocean)" />
-          <path d={path(GRATICULE)} className="tg-grat" />
+          {!real && <circle cx={cx} cy={size.h / 2} r={scale * 1.16} fill="url(#tg-air)" />}
+          {!real && <path d={path(SPHERE)} fill="url(#tg-ocean)" />}
           {COUNTRIES.map((c) => {
             const d = path(c.feature)
             if (!d) return null
@@ -357,11 +343,15 @@ export default function TadarusGlobe() {
             ].filter(Boolean).join(' ')
             return <path key={c.name} d={d} className={cls} />
           })}
-          <path d={path(twilight)} className="tg-twilight" />
-          <path d={path(night)} className="tg-night" />
-          <path d={path(SPHERE)} fill="url(#tg-spec)" pointerEvents="none" />
-          <path d={path(SPHERE)} fill="url(#tg-shade)" pointerEvents="none" />
-          <path d={path(SPHERE)} className="tg-rim" />
+          {!real && (
+            <>
+              <path d={path(twilight)} className="tg-twilight" />
+              <path d={path(night)} className="tg-night" />
+              <path d={path(SPHERE)} fill="url(#tg-spec)" pointerEvents="none" />
+              <path d={path(SPHERE)} fill="url(#tg-shade)" pointerEvents="none" />
+              <path d={path(SPHERE)} className="tg-rim" />
+            </>
+          )}
           {lines.map((l, i) => <path key={i} d={path(l) || ''} className="tg-line" />)}
           {Object.entries(PROGRAMS).map(([name, at]) => visible(at) && (
             <g key={name} transform={`translate(${projection(at)})`}>
@@ -431,7 +421,7 @@ export default function TadarusGlobe() {
         })()}
 
         <div className="tg-feed" aria-hidden="true">
-          <header><i /> Alnpaa · Live activity</header>
+          <header><i /> Alnpaa live activity</header>
           <div className="tg-feed-stats">
             <span><b key={today}>{today.toLocaleString('en-US')}</b> logins today</span>
             <span><b>36</b> active schools</span>
@@ -461,7 +451,7 @@ export default function TadarusGlobe() {
             <span>{info.text}</span>
           </>
         ) : (
-          <span>Drag to turn the Earth · tap a country · tap the green dot to see a teacher learning</span>
+          <span>Drag to turn the Earth. Tap a country, or the green dot to see a teacher learning.</span>
         )}
       </div>
       <ul className="tg-legend">
