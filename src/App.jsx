@@ -32,6 +32,7 @@ const DEMOS = {
   quiz: demo(() => import('./demos/JisrQuiz')),
   globe: demo(() => import('./demos/TadarusGlobe')),
   portal: demo(() => import('./demos/HijazPortal')),
+  village: demo(() => import('./demos/VillageMap')),
   campaign: demo(() => import('./demos/CampaignSite')),
 }
 

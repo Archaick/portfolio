@@ -1,0 +1,51 @@
+/* The village stands on the night by itself, with no window around it. */
+.vm { color: var(--ink); }
+.vm button { font: inherit; cursor: pointer; }
+.vm-map { position: relative; height: clamp(330px, 67svh, 700px); overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.vm-map[data-live] { cursor: grab; }
+.vm-map[data-live]:active { cursor: grabbing; }
+.vm-map img, .vm-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vm-map img { object-fit: contain; transition: opacity 0.5s; }
+.vm-map canvas { opacity: 0; transition: opacity 0.5s; mask-image: linear-gradient(90deg, transparent, #000 5% 95%, transparent), linear-gradient(0deg, transparent, #000 8%); mask-composite: intersect; }
+.vm-map[data-live] canvas { opacity: 1; }
+.vm-map[data-live] img { opacity: 0; }
+
+.vm-pins { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
+.vm-pins button {
+  position: absolute; top: 0; left: 0; display: grid; place-items: center; min-width: 21px; height: 19px; padding: 0 3px;
+  border: 1.5px solid #fff; border-radius: 4px; background: #1d3f77; color: #fff; font-size: 0.7rem; font-weight: 500; line-height: 1; pointer-events: auto;
+}
+.vm-pins button::after { content: ''; position: absolute; inset: -7px -5px; }
+.vm-pins button:hover { background: #2c5aa5; }
+.vm-pins button[aria-pressed='true'] { z-index: 9999 !important; min-width: 36px; height: 33px; font-size: 1.05rem; }
+.vm-pins .star { width: 34px; height: 34px; font-size: 0.75rem; min-width: 0; padding: 0; border: 0; background: none; color: #1c2430; }
+.vm-pins .star:hover { background: none; }
+.vm-pins .star[aria-pressed='true'] { width: 70px; height: 70px; font-size: 1.25rem; }
+.vm-pins svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55)); animation: vm-land 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.vm-pins b { position: relative; font-weight: inherit; }
+.vm-pins .star b { margin-top: 4%; text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
+@keyframes vm-land { from { opacity: 0; transform: translateY(-60%) scale(0.4); } }
+
+.vm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 64px; margin-top: 8px; }
+.vm-home { flex: 1 1 130px; line-height: 1.4; font-size: 0.88rem; }
+.vm-home > * { display: block; }
+.vm-home strong { font-size: 1rem; }
+.vm-home span { color: var(--sun); }
+.vm-home small { color: var(--soft); font-size: 0.8rem; }
+.vm-do { display: flex; gap: 8px; }
+.vm-do button { min-height: 40px; padding: 0 11px; border-radius: 8px; border: 1px solid rgba(214, 228, 245, 0.4); background: rgba(0, 0, 0, 0.5); color: var(--ink); font-size: 0.86rem; }
+.vm-do .vm-add { border-color: var(--sun); background: var(--sun); color: #1c1206; font-weight: 500; }
+.vm-hours { display: flex; border: 1px solid rgba(214, 228, 245, 0.3); border-radius: 8px; overflow: hidden; background: rgba(0, 0, 0, 0.5); }
+.vm-hours button { min-height: 40px; padding: 0 9px; border: 0; background: none; color: var(--soft); font-size: 0.86rem; }
+.vm-hours button:hover { color: var(--ink); }
+.vm-hours button[aria-pressed='true'] { background: rgba(214, 228, 245, 0.18); color: #fff; }
+
+@media (max-width: 640px) {
+  .vm-map { height: 400px; }
+  .vm-bar { min-height: 161px; align-content: flex-start; }
+  .vm-hours { width: 100%; }
+  .vm-hours button { flex: 1; }
+  .vm-pins button:not(.star, [aria-pressed='true']) { min-width: 18px; height: 18px; padding: 0 2px; font-size: 0.66rem; border-width: 1px; }
+  .vm-pins .star:not([aria-pressed='true']) { width: 27px; height: 27px; font-size: 0.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .vm-pins svg { animation: none; } .vm-map img, .vm-map canvas { transition: none; } }

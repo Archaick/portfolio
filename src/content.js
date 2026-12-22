@@ -65,6 +65,21 @@ export const projects = [
     demo: 'portal',
   },
   {
+    id: 'village',
+    role: 'Web developer. A real village in West Sumatra, shown with its agreement. The points here are examples.',
+    name: 'Village community map',
+    tagline: 'A living 3D map of a village, where every home can earn a star by joining community activities',
+    problem: 'A list of who joined what is easy to ignore. Here a community in West Sumatra sees its own village instead: the real lanes and homes, in the light of each hour, with a star over every home that takes part.',
+    built: [
+      'The whole village in 3D, traced from a satellite view and photos, running in an ordinary browser',
+      'Light that follows the sun over the village at any hour, and the walking route to every home',
+      'A portal where the team records who joined an activity; points turn into silver, gold and platinum stars',
+      'Homes appear by number only, and a star shows only when the family agrees',
+    ],
+    stack: ['React', 'TypeScript', 'three.js', 'Firebase'],
+    demo: 'village',
+  },
+  {
     id: 'campaign',
     role: 'My own concept. It grew out of my proposal for an international NGO’s website tender in December 2026. Demo data, not a client’s website.',
     name: 'Campaign map & town explainer',
@@ -104,7 +119,7 @@ export const partnerships = [
 // Field work and travel, shown under "On the ground". Photos live in
 // src/assets/journey/<img>.webp (cropped and compressed, ~1000px wide).
 export const journey = [
-  { img: 'uir-visit-close', title: 'Official visit, Universitas Islam Riau', place: 'Pekanbaru, Indonesia', when: 'January 2026', alt: 'Saeed with a visiting delegation at the gate of Universitas Islam Riau' },
+  { img: 'uir-visit', title: 'Official visit, Universitas Islam Riau', place: 'Pekanbaru, Indonesia', when: 'January 2026', alt: 'Saeed with a visiting delegation in front of the Universitas Islam Riau board, which shows the visiting speaker’s portrait' },
   { img: 'sanabil-meeting', title: 'Partnership meeting with Alnpaa', titleAr: 'مؤسسة النبأ العظيم', place: '', when: '', alt: 'Saeed seated with the Alnpaa delegation and foundation leaders in a meeting room' },
   { img: 'qurban-1', title: 'Meat distribution for families in need', place: 'Widows, orphan families and low-income households, Jonggol, Bogor', when: '', alt: 'Volunteers handing packed meat to women from local families' },
   { img: 'qurban-2', title: 'Serving the community, one line at a time', place: 'Widows, orphan families and low-income households, Jonggol, Bogor', when: '', alt: 'A volunteer in an Al-Hijaz vest passing meat packages to a resident' },

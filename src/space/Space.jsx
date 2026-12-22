@@ -27,6 +27,7 @@ const VIEWS = {
   jisr: { lat: 0, lon: 104, dist: 2.15, x: 0.2, y: 0.74, ny: 0.62, line: 1, ties: 0, dawn: 0.2, dim: 1 },
   tadarus: { lat: 10, lon: 112, dist: 2.6, x: 0.1, y: 1.75, ny: 1.6, line: 1, ties: 0, dawn: 0, dim: 1 },
   hijaz: { lat: 0, lon: 66, dist: 2.3, x: 0, y: 0.7, ny: 0.62, line: 0, ties: 0, dawn: 0.36, dim: 1 },
+  village: { lat: -2, lon: 100, dist: 2.4, x: 0.1, y: 1.0, ny: 0.8, line: 0, ties: 0, dawn: 0.36, dim: 1 },
   campaign: { lat: 24, lon: 24, dist: 3.1, x: 0.2, y: 0.06, ny: 0.66, line: 0, ties: 0, dawn: 0.37, dim: 1 },
   agreements: { lat: 14, lon: 72, dist: 3.25, x: 0.2, y: 0.03, ny: 0.6, line: 0, ties: 1, dawn: 0.36, dim: 1 },
   journey: { lat: 0, lon: 108, dist: 2.1, x: 0, y: 0.66, ny: 0.7, line: 0, ties: 0, dawn: 0.38, dim: 1 },
