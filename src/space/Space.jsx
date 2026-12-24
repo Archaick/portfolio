@@ -7,7 +7,8 @@ import { airMaterial, bakeClouds, bakeGalaxy, earthMaterial, glareTexture, skyMa
 // One Earth behind the whole page: night, lit by its cities (NASA Black Marble 2016, public
 // domain), with clouds, air and a Sun computed on top. Each section of the page has its own view
 // of it, and scrolling from one section to the next is the camera's flight between the two.
-// Nothing moves the page by itself.
+// The page opens with the Sun breaking over the Earth's edge behind Saudi Arabia; its light travels
+// on to Jakarta and the cities come on as it passes. Scrolling away leaves the opening at once.
 
 const RIYADH = [24.71, 46.68]
 const JAKARTA = [-6.2, 106.85]
@@ -23,7 +24,7 @@ const PATCH = { lon0: 30, lon1: 145, lat0: 32, lat1: -14 }
 // line: how much of the light from Saudi Arabia to Jakarta is drawn; ties: the agreements' lines;
 // dawn: how far the Sun has risen; dim: how bright the scene is behind the words.
 const VIEWS = {
-  hero: { lat: 17, lon: 57, dist: 2.55, x: 0.2, y: 0, ny: -0.2, line: 0, ties: 0, dawn: 0, dim: 1 },
+  hero: { lat: -24, lon: 79, dist: 2.4, x: 0.2, y: 0.3, ny: 0.2, line: 1, ties: 0, dawn: 1, dim: 1, names: 1, west: 1 }, // fitted to the window below
   jisr: { lat: 0, lon: 104, dist: 2.15, x: 0.2, y: 0.74, ny: 0.62, line: 1, ties: 0, dawn: 0.2, dim: 1 },
   tadarus: { lat: 10, lon: 112, dist: 2.6, x: 0.1, y: 1.75, ny: 1.6, line: 1, ties: 0, dawn: 0, dim: 1 },
   hijaz: { lat: 0, lon: 66, dist: 2.3, x: 0, y: 0.7, ny: 0.62, line: 0, ties: 0, dawn: 0.36, dim: 1 },
@@ -34,10 +35,42 @@ const VIEWS = {
   experience: { lat: -4, lon: 118, dist: 2.5, x: 0.3, y: 0.86, ny: 0.8, line: 0, ties: 0, dawn: 0.39, dim: 0.95 },
   contact: { lat: 1, lon: 112, dist: 3.5, x: 0.2, y: 0.03, ny: 0.02, line: 0, ties: 0, dawn: 1, dim: 1 },
 }
+// names: the two ends of the line are named; west: the Sun is at the Earth's western edge
+for (const view of Object.values(VIEWS)) { view.names ??= 0; view.west ??= 0 }
 const KEYS = Object.keys(VIEWS.hero)
+const OPENING = 5 // seconds
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const smooth = (x) => x * x * (3 - 2 * x)
+const during = (t, from, to) => smooth(clamp((t - from) / (to - from)))
+
+/** The first screen's view, `t` seconds into the opening. */
+function heroAt(t, out) {
+  const end = VIEWS.hero
+  const turn = 1 - during(t, 0, 4.6)
+  const rise = 0.14 * (1 - during(t, 0, 2.6))
+  return Object.assign(out, end, {
+    lon: end.lon - 24 * turn,
+    y: end.y + rise,
+    ny: end.ny + rise,
+    dawn: during(t, 0.2, 2.1),
+    names: during(t, 2, 2.7),
+    line: during(t, 2.5, 4.8),
+    dim: during(t, -0.2, 0.5),
+  })
+}
+
+/** Fits the first screen's Earth to the window: a wide horizon, with the Sun, Saudi Arabia and Jakarta clear of the words. */
+function fitHero({ w, h, narrow }) {
+  const head = document.querySelector('.hero h1')
+  const words = head ? head.getBoundingClientRect().top + window.scrollY : h * 0.5
+  const sunY = narrow ? 104 : Math.max(112, h * 0.165)
+  // how large it is drawn, in pixels from its middle to its edge
+  const r = narrow ? Math.max(150, Math.min(w * 0.72, (words - 46 - sunY) / 0.6)) : Math.min(h * 0.74, w * 0.36)
+  const dist = Math.hypot(1, h / (2 * Math.tan(THREE.MathUtils.degToRad(16)) * r))
+  const y = (sunY + 0.89 * r) / h - 0.5
+  Object.assign(VIEWS.hero, { dist: narrow ? dist / 1.3 : dist, y, ny: y })
+}
 
 /** A point on the globe for a latitude and longitude, matching the picture. */
 function onGlobe(lat, lon, r = 1) {
@@ -47,9 +80,9 @@ function onGlobe(lat, lon, r = 1) {
 }
 
 /** The view for where the page is scrolled to: each section brings its own as it comes up. */
-function viewAt(sections, out) {
+function viewAt(sections, out, hero) {
   const h = window.innerHeight
-  Object.assign(out, VIEWS[sections[0]?.dataset.view] ?? VIEWS.hero)
+  Object.assign(out, hero)
   for (const el of sections.slice(1)) {
     const t = smooth(clamp((h - el.getBoundingClientRect().top) / h))
     if (t <= 0) break
@@ -72,11 +105,11 @@ function glowTexture(stops) {
   return tex
 }
 
-export default function Space({ onReady }) {
+export default function Space({ onFail }) {
   const host = useRef(null)
   const labels = useRef({})
-  const ready = useRef(onReady)
-  ready.current = onReady
+  const failed = useRef(onFail)
+  failed.current = onFail
 
   useEffect(() => {
     const el = host.current
@@ -84,6 +117,7 @@ export default function Space({ onReady }) {
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' })
     } catch {
+      failed.current?.()
       return undefined // no WebGL: the still picture behind stays
     }
     const wide = el.clientWidth >= 900
@@ -108,7 +142,7 @@ export default function Space({ onReady }) {
       return tex
     }
 
-    const light = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uAmt: { value: 0 } }
+    const light = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uAmt: { value: 0 }, uFront: { value: 2 } }
     const clouds = bakeClouds(renderer, wide ? 2048 : 1024)
     const behind = onGlobe(2, 270).normalize()
     const across = new THREE.Vector3(0, 1, 0).cross(behind).normalize().applyAxisAngle(behind, 0.6)
@@ -183,28 +217,33 @@ export default function Space({ onReady }) {
       Object.assign(size, { w, h, narrow })
       renderer.setSize(w, h, false)
       camera.aspect = w / h
+      fitHero(size)
     }
     resize()
+    document.fonts?.ready.then(() => { if (!gone) resize() }) // the headline takes its final height
 
     const v = new THREE.Vector3()
     const fwd = new THREE.Vector3()
     const right = new THREE.Vector3()
     const up = new THREE.Vector3()
-    const place = (label, [lat, lon], show) => {
+    const place = (label, [lat, lon], show, left = 0, down = 16 * left) => {
       if (!label) return
       v.copy(onGlobe(lat, lon, 1.003))
       const facing = v.clone().normalize().dot(camera.position.clone().normalize())
       v.project(camera)
-      label.style.transform = `translate(${((v.x * 0.5 + 0.5) * size.w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.h).toFixed(1)}px)`
-      label.style.opacity = (show * smooth(clamp((facing - 0.45) / 0.15))).toFixed(2)
+      label.style.transform = `translate(${((v.x * 0.5 + 0.5) * size.w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.h + down).toFixed(1)}px) translateX(${-100 * left}%)`
+      label.style.opacity = (show * smooth(clamp((facing - 0.3) / 0.15))).toFixed(2)
     }
 
     const flown = { ...VIEWS.hero }
     const goal = { ...VIEWS.hero }
+    const hero = { ...VIEWS.hero }
+    // the opening is for those who arrive at the top; a link further down goes straight there
+    let opened = window.scrollY < window.innerHeight * 0.3 ? 0 : OPENING
     const paint = (clock) => {
       const c = flown
       // a slow drift, so the Earth is never a photograph
-      const drift = Math.sin(clock * 0.12) * 1.1
+      const drift = Math.sin(clock * 0.12) * (1.1 + c.west)
       camera.position.copy(onGlobe(c.lat, c.lon + drift, c.dist * (size.narrow ? 1.3 : 1)))
       camera.lookAt(0, 0, 0)
       camera.setViewOffset(size.w, size.h, size.narrow ? 0 : -size.w * c.x, -size.h * (size.narrow ? c.ny : c.y), size.w, size.h)
@@ -216,24 +255,31 @@ export default function Space({ onReady }) {
       fwd.copy(camera.position).negate().normalize()
       right.setFromMatrixColumn(camera.matrixWorld, 0)
       up.setFromMatrixColumn(camera.matrixWorld, 1)
-      const tilt = size.narrow ? 1.12 : 0.85 // where on the edge it rises: up and to the right
+      const tilt = (size.narrow ? 1.12 : 0.85) + c.west * (size.narrow ? 0.93 : 1.2) // where on the edge: up and to the left on the first screen, to the right after it
       v.copy(right).multiplyScalar(Math.cos(tilt)).addScaledVector(up, Math.sin(tilt)).multiplyScalar(Math.sin(a)).addScaledVector(fwd, Math.cos(a)).normalize()
       disc.position.copy(camera.position).addScaledVector(v, AWAY)
       glare.position.copy(disc.position)
       const shine = clamp((dawn - 0.4) / 0.6)
       disc.material.opacity = shine
-      glare.scale.setScalar(AWAY * (0.7 + 0.5 * shine))
+      // it flares as it breaks over the edge, then breathes a little
+      const flare = c.west * (0.45 * Math.exp(-(((opened - 1.9) / 0.5) ** 2)) + 0.05 * Math.sin(clock * 0.9))
+      glare.scale.setScalar(AWAY * (0.7 + 0.5 * shine) * (1 + flare))
       glare.material.opacity = shine
       light.uSun.value.copy(disc.position).normalize()
       light.uAmt.value = 0.5 + 0.5 * dawn
+      // how far east the cities have come on, across the picture of the Earth
+      light.uFront.value = opened < OPENING ? 0.48 + 0.6 * during(opened, 1.7, 4.9) + (1 - c.west) : 2 // all of them, away from the first screen
       light.uMoon.value.copy(right).multiplyScalar(-0.75).addScaledVector(up, 0.6).addScaledVector(fwd, -0.55).normalize()
 
       const drawn = clamp(c.line * 1.1)
       arc.visible = drawn > 0.005
       arc.geometry.setDrawRange(0, Math.floor((arcCount * drawn) / 3) * 3)
-      spark.visible = drawn > 0.005 && drawn < 0.995
-      if (spark.visible) spark.position.copy(curve.getPointAt(Math.min(0.999, drawn)))
-      const home = clamp(1 - c.ties * 2) * clamp(1 - c.dawn * 2)
+      // it leads the line as it is drawn; on the first screen it then travels again every few seconds
+      const again = opened > OPENING + 1.5 && c.names > 0.5 ? ((opened - OPENING - 1.5) % 6) / 2.6 : 2
+      const at = drawn < 0.995 ? drawn : smooth(Math.min(1, again))
+      spark.visible = drawn > 0.005 && at < 0.995
+      if (spark.visible) spark.position.copy(curve.getPointAt(Math.min(0.999, at)))
+      const home = clamp(1 - c.ties * 2) * (c.west * c.names + (1 - c.west) * clamp(1 - c.dawn * 2))
       start.material.opacity = home * (0.8 + 0.2 * Math.sin(clock * 1.4))
       const arrived = smooth(clamp((c.line - 0.85) / 0.15))
       end.material.opacity = arrived
@@ -244,8 +290,8 @@ export default function Space({ onReady }) {
       })
       knots.forEach((k) => { k.material.opacity = c.ties })
       const el2 = labels.current
-      place(el2.saudi, RIYADH, clamp(1 - c.line * 1.6) * home * clamp(1 - Math.abs(c.lon - 57) / 14))
-      place(el2.jakarta, JAKARTA, Math.max(arrived, c.ties))
+      place(el2.saudi, RIYADH, c.names * home, 0, 12)
+      place(el2.jakarta, JAKARTA, Math.max(arrived, c.ties), size.narrow ? c.names : 0) // on a phone it is written to the left, inside the screen
       place(el2.istanbul, ISTANBUL, size.narrow ? 0 : c.ties)
       place(el2.makkah, MAKKAH, size.narrow ? 0 : c.ties)
       renderer.render(scene, camera)
@@ -253,7 +299,7 @@ export default function Space({ onReady }) {
     }
 
     const sections = [...document.querySelectorAll('[data-view]')]
-    viewAt(sections, flown)
+    viewAt(sections, flown, heroAt(opened, hero))
     let last = 0
     let slow = 0
     const loop = (ms) => {
@@ -261,7 +307,8 @@ export default function Space({ onReady }) {
       const gap = last ? ms - last : 16
       const dt = Math.min(1500, gap)
       last = ms
-      viewAt(sections, goal)
+      opened += Math.min(gap, 100) / 1000
+      viewAt(sections, goal, heroAt(opened, hero))
       const ease = 1 - Math.exp(-dt / 260)
       let moving = 0
       for (const k of KEYS) {
@@ -290,7 +337,6 @@ export default function Space({ onReady }) {
       if (gone) return
       begun = true
       paint(0)
-      ready.current?.()
       run()
     }
     const ro = new ResizeObserver(() => { resize(); if (begun) paint(performance.now() / 1000) })

@@ -69,7 +69,7 @@ export function earthMaterial(map, clouds, light, area = [0, 0, 1, 1]) {
     uniforms: { map: { value: map }, uClouds: { value: clouds }, uArea: { value: new THREE.Vector4(...area) }, ...light },
     vertexShader: WORLD_VS,
     fragmentShader:
-      "uniform sampler2D map; uniform sampler2D uClouds; uniform vec4 uArea; uniform vec3 uSun; uniform vec3 uMoon; uniform float uAmt; varying vec3 vP; varying vec2 vUv;\n" +
+      "uniform sampler2D map; uniform sampler2D uClouds; uniform vec4 uArea; uniform vec3 uSun; uniform vec3 uMoon; uniform float uAmt; uniform float uFront; varying vec3 vP; varying vec2 vUv;\n" +
       FILM +
       `void main(){
   vec3 N = normalize(vP), V = normalize(cameraPosition - vP);
@@ -80,6 +80,7 @@ export function earthMaterial(map, clouds, light, area = [0, 0, 1, 1]) {
   float bright = max(e.r, e.g);
   float city = smoothstep(0.03, 0.22, bright);
   float land = smoothstep(0.002, 0.02, e.r);
+  float lit = smoothstep(0.0, 0.05, uFront - uv.x); // the cities that have come on
   // clouds, with their sunward sides lit and the far sides in shade
   vec3 E = normalize(vec3(N.z, 0.0, -N.x) + 1e-5), U = cross(N, E);
   vec2 to = vec2(dot(uSun, E), dot(uSun, U)) * vec2(0.5, 1.0) * 0.0022;
@@ -88,8 +89,8 @@ export function earthMaterial(map, clouds, light, area = [0, 0, 1, 1]) {
 
   // night: a little moonlight, neutral, and the cities shining under the clouds
   float m = 0.12 + 0.88 * max(dot(N, uMoon), 0.0);
-  vec3 col = (vec3(0.0016, 0.0022, 0.0034) + dot(e, vec3(0.3, 0.5, 0.2)) * (1.0 - city) * vec3(1.08, 0.95, 0.80) * 1.35 * (1.0 - 0.7 * c) + c * vec3(0.021, 0.0225, 0.026)) * m;
-  col += e * city * vec3(1.9, 1.45, 0.85) * (1.0 - 0.72 * c) * (1.0 - smoothstep(-0.02, 0.06, d) * uAmt);
+  vec3 col = (vec3(0.0016, 0.0022, 0.0034) + min(dot(e, vec3(0.3, 0.5, 0.2)), mix(0.008, 1.0, lit)) * (1.0 - city * lit) * vec3(1.08, 0.95, 0.80) * 1.35 * (1.0 - 0.7 * c) + c * vec3(0.021, 0.0225, 0.026)) * m;
+  col += e * city * vec3(1.9, 1.45, 0.85) * (1.0 - 0.72 * c) * (1.0 - smoothstep(-0.02, 0.06, d) * uAmt) * lit;
 
   // day: sea, land and cloud in sunlight
   vec3 ground = mix(vec3(0.012, 0.045, 0.10), vec3(0.26, 0.19, 0.11), land);

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Hero from './Hero'
 import Journey from './Journey'
 import portrait from './assets/saeed.webp'
@@ -6,21 +6,27 @@ import {
   education, experience, languages, partnerships, profile, projects, skills,
 } from './content'
 
-// The Earth behind the page (3D, loaded after the words). Until it is drawn, and for visitors who
-// ask for less motion or whose device cannot draw it, a still picture of it stands in its place.
-const Space = lazy(() => import('./space/Space').catch(() => ({ default: () => null })))
+// The Earth behind the page (3D, loaded after the words). For visitors who ask for less motion, or
+// whose device cannot draw it, a still picture of it stands in its place.
+function NoSpace({ onFail }) {
+  useEffect(() => onFail(), [onFail])
+  return null
+}
+const Space = lazy(() => import('./space/Space').catch(() => ({ default: NoSpace })))
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 function Backdrop() {
   const [live, setLive] = useState(false)
-  const [drawn, setDrawn] = useState(false)
+  const [still, setStill] = useState(calm)
+  const fail = useCallback(() => setStill(true), [])
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    if (calm()) return undefined
     const id = setTimeout(() => setLive(true), 150)
     return () => clearTimeout(id)
   }, [])
   return (
     <>
-      <div className={`space-still ${drawn ? 'gone' : ''}`} aria-hidden="true" />
-      {live && <Suspense fallback={null}><Space onReady={() => setDrawn(true)} /></Suspense>}
+      {still && <div className="space-still" aria-hidden="true" />}
+      {live && !still && <Suspense fallback={null}><Space onFail={fail} /></Suspense>}
     </>
   )
 }
