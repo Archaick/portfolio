@@ -1,0 +1,74 @@
+/* One street, and the words in its sky. The ink follows the hour: dark on dust and daylight. */
+:root { --sans: 'Readex Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; --ink: #14202c; --edge: clamp(20px, 5vw, 72px); }
+* { box-sizing: border-box; }
+html { background: #cfe0ec; color-scheme: light; }
+body { margin: 0; color: var(--ink); font: 400 1rem/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 500; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+:focus-visible { outline: 3px solid #14202c; outline-offset: 3px; }
+
+.one-top { position: fixed; z-index: 4; inset: 0 0 auto; display: flex; justify-content: space-between; gap: 16px; padding: 18px var(--edge); font-size: 0.92rem; }
+.one-top a { color: inherit; font-weight: 500; text-decoration: none; }
+.one-top a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.past .one-top { position: absolute; }
+.past .one-when { visibility: hidden; }
+
+/* ---------- the street, always in front ---------- */
+.one-stage { position: fixed; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #a9c4d8; }
+.one-stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.one-stage img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.one-live { opacity: 0; transition: opacity 0.8s; }
+.one-live.on { opacity: 1; }
+.one-live canvas { display: block; width: 100%; height: 100%; }
+/* a little of the hour's own light behind the words */
+@property --air { syntax: '<color>'; inherits: true; initial-value: #cfe0ec; }
+.one-sky { background: radial-gradient(74% 74% at 14% 10%, var(--air) 30%, transparent); opacity: 0.9; }
+@media (orientation: portrait) { .one-sky { background: linear-gradient(var(--air) max(20%, 210px), transparent max(54%, 380px)); } }
+.one { --air: #cfe0ec; transition: --air 0.8s; }
+.one[data-scene='moment'] { --air: #dcc8aa; }
+.one[data-scene='weeks'] { --air: #d5dbe0; }
+.one[data-scene='years'] { --air: #d3e6f4; }
+.one-veil { opacity: 0; background: #d9dfe3; }
+.one-veil[data-to='moment'] { background: #fff4dd; }
+.one-veil[data-to='weeks'] { background: #cdbb9f; }
+.one-veil[data-to='years'], .one-veil[data-to='before'] { background: #e4eff7; }
+
+/* ---------- the words ---------- */
+.one-walk { position: relative; z-index: 1; pointer-events: none; }
+.one-stop { height: 105vh; height: 105lvh; }
+.one-say { position: fixed; top: clamp(76px, 13svh, 128px); left: var(--edge); right: var(--edge); max-width: 34rem; opacity: 0; }
+.one-stop:first-child .one-say { opacity: 1; }
+.one-say h3 { font-size: clamp(1.7rem, 3.2vw, 2.7rem); }
+.one-say h2 { font-size: clamp(2.3rem, 5vw, 4.2rem); }
+.one-say h1 { font-size: clamp(3rem, 7.4vw, 6.4rem); letter-spacing: -0.045em; }
+.one-say p { max-width: 30rem; margin-top: 14px; font-size: clamp(1.06rem, 1.4vw, 1.22rem); line-height: 1.55; }
+
+/* ---------- where in time ---------- */
+.one-when { position: fixed; z-index: 3; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; padding: 4px; border-radius: 12px; background: #14202c; color: #fff; }
+.one-when button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: #c9d3dc; font: 400 0.9rem var(--sans); white-space: nowrap; cursor: pointer; }
+.one-when button:hover { color: #fff; }
+.one-when button:focus-visible { outline-color: #ffb65c; outline-offset: -3px; }
+.one-when button[aria-current] { background: #ffb65c; color: #231300; font-weight: 500; }
+
+/* ---------- the world ---------- */
+.one-world { position: relative; z-index: 2; background: #eef3f7; }
+.one-world-in { max-width: 1080px; margin: 0 auto; padding: clamp(64px, 11svh, 110px) var(--edge) 110px; }
+.one-world h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); }
+.one-world h2 + p { max-width: 38rem; margin: 14px 0 28px; font-size: 1.1rem; }
+.one-note { max-width: 44rem; margin: 26px 0 20px; font-size: 0.95rem; color: #44566a; }
+.one-back { color: inherit; font-weight: 500; text-underline-offset: 4px; }
+
+@media (max-width: 700px) {
+  .one-when { left: 10px; right: 10px; translate: none; justify-content: space-between; }
+  .one-when button { flex: 1 1 auto; padding: 0 4px; font-size: 0.76rem; }
+  .one-top span { font-size: 0.82rem; }
+}
+
+@media (max-width: 380px) { .one-when button { font-size: 0.7rem; padding: 0 2px; } }
+
+/* ---------- without 3D: the same story as pictures and words ---------- */
+.flat .one-walk { max-width: 860px; margin: 0 auto; padding: 84px var(--edge) 64px; }
+.flat .one-stop { height: auto; padding: 18px 0; }
+.flat .one-stop img { display: block; width: 100%; height: auto; margin: 28px 0 22px; border-radius: 10px; }
+.flat .one-say { position: static; max-width: none; opacity: 1 !important; }
+.flat .one-top { position: absolute; }

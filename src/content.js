@@ -95,6 +95,7 @@ export const projects = [
     ],
     stack: ['React', 'd3-geo', 'Firebase'],
     demo: 'campaign',
+    page: { href: '/one-street', label: 'See it as a full page' },
   },
 ]
 

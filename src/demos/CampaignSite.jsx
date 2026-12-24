@@ -44,7 +44,7 @@ function monthFromHash() {
   return m && MONTHS.includes(m[1]) ? m[1] : null
 }
 
-function WorldMap() {
+export function WorldMap() {
   const [at, setAt] = useState(() => MONTHS.indexOf(monthFromHash() ?? MONTHS.at(-1)))
   const [playing, setPlaying] = useState(false)
   const [layers, setLayers] = useState({ signed: true, not: true, members: true })

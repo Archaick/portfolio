@@ -104,6 +104,7 @@ function Project({ p }) {
           {!open && <p className="soft role">{p.role}</p>}
           <div className="actions">
             {p.url && <a className="btn btn-sun" href={p.url} target="_blank" rel="noreferrer">Visit {p.host}</a>}
+            {p.page && <a className="btn btn-sun" href={p.page.href}>{p.page.label}</a>}
             <button type="button" className="btn btn-line more" aria-expanded={open} aria-controls={`${p.id}-details`} onClick={() => setOpen((o) => !o)}>
               {open ? 'Hide details' : 'What I built'}
             </button>

@@ -5,8 +5,9 @@ import plankUrl from '../assets/street/plank.webp'
 import plasterUrl from '../assets/street/plaster.webp'
 import tinUrl from '../assets/street/tin.webp'
 
-// The campaign's street in 3D: five homes at three moments, in photographed surfaces (zinc, planks,
-// plaster, earth, leaves). A still picture: it is drawn when a moment is chosen, not all the time.
+// The campaign's street in 3D: five homes, before an attack and at three moments after it, in
+// photographed surfaces (zinc, planks, plaster, earth, leaves). In the portfolio's demo it is a still
+// picture, drawn when a moment is chosen; the page /one-street walks through it with `film`.
 // Never people: what changes is the street itself. Metres; the viewer stands across the road.
 
 const HOMES = [
@@ -17,6 +18,7 @@ const HOMES = [
   { x: 18.2, w: 8, wall: '#eedd9e', roof: '#a9553f', sign: 'School', porch: true },
 ]
 const LOOKS = {
+  before: ['ok', 'ok', 'ok', 'ok', 'ok'],
   moment: ['ok', 'hit', 'hit', 'hit', 'ok'],
   weeks: ['ok', 'empty', 'tarp', 'closed', 'ok'],
   years: ['ok', 'ok', 'rebuilt', 'ok', 'empty'],
@@ -28,6 +30,7 @@ const ANCHORS = {
   years: [[4.4, 1.9, 4.6], [0, 4.3, 1.5], [18.2, 3.7, 3.4]],
 }
 const LIGHT = {
+  before: { sky: ['#6fa3cf', '#f6e3c4'], fog: '#eadcc4', sun: '#ffe2b4', power: 3.6, fill: 1.45, far: 170 },
   moment: { sky: ['#8c8174', '#d9c3a3'], fog: '#cbb69a', sun: '#ffd9a6', power: 1.7, fill: 1.0, far: 74 },
   weeks: { sky: ['#8f9ba7', '#d3d9dd'], fog: '#c6ced3', sun: '#eef2f6', power: 1.0, fill: 1.5, far: 120 },
   years: { sky: ['#3f86c8', '#cfe6f6'], fog: '#cfe2ef', sun: '#fff0d6', power: 4, fill: 1.5, far: 190 },
@@ -120,6 +123,8 @@ export async function createStreet(host) {
   function build(phase) {
     seed = 97
     const look = LIGHT[phase]
+    const fair = phase === 'years' || phase === 'before'
+    const [scraps, puffs, sway] = [[], [], []]
     const scene = new THREE.Scene()
     scene.fog = new THREE.Fog(look.fog, 26, look.far)
     const put = (geo, material, x = 0, y = 0, z = 0, into = scene) => {
@@ -145,8 +150,8 @@ export async function createStreet(host) {
       f.addColorStop(1, look.sky[1])
       g.fillStyle = f
       g.fillRect(0, 0, w, h)
-      const puffs = phase === 'years' ? 34 : phase === 'weeks' ? 90 : 60
-      for (let i = 0; i < puffs; i++) {
+      const clouds = fair ? 34 : phase === 'weeks' ? 90 : 60
+      for (let i = 0; i < clouds; i++) {
         const cx = rnd() * w
         const cy = h * (0.18 + rnd() * 0.72)
         const wide = 60 + rnd() * 190
@@ -154,7 +159,7 @@ export async function createStreet(host) {
           const x = cx + (rnd() + rnd() - 1) * wide
           const y = cy + (rnd() + rnd() - 1) * wide * 0.17
           const r = 8 + rnd() * wide * 0.2
-          const t = phase === 'years' ? '255,255,255' : rnd() > 0.5 ? (phase === 'weeks' ? '232,236,239' : '232,214,186') : (phase === 'weeks' ? '128,139,150' : '142,126,108')
+          const t = fair ? '255,255,255' : rnd() > 0.5 ? (phase === 'weeks' ? '232,236,239' : '232,214,186') : (phase === 'weeks' ? '128,139,150' : '142,126,108')
           const c = g.createRadialGradient(x, y, 0, x, y, r)
           c.addColorStop(0, `rgba(${t},.09)`)
           c.addColorStop(1, `rgba(${t},0)`)
@@ -174,13 +179,13 @@ export async function createStreet(host) {
     Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 22, bottom: -20, near: 1, far: 90 })
     sun.shadow.bias = -0.0006
     sun.shadow.normalBias = 0.04
-    sun.shadow.radius = phase === 'years' ? 2 : 7
+    sun.shadow.radius = fair ? 2 : 7
     scene.add(sun)
 
     // ---- the ground: earth, grass at its edges, the road ----
     const land = lay(new THREE.PlaneGeometry(240, 130, 160, 90).rotateX(-Math.PI / 2), 3.4)
     const hue = new Float32Array(land.attributes.position.count * 3)
-    const [soil, grass] = [new THREE.Color(phase === 'weeks' ? '#8f7b61' : '#b08e68'), new THREE.Color(phase === 'years' ? '#6f8a45' : '#7d8157')]
+    const [soil, grass] = [new THREE.Color(phase === 'weeks' ? '#8f7b61' : '#b08e68'), new THREE.Color(fair ? '#6f8a45' : '#7d8157')]
     const mix = new THREE.Color()
     for (let i = 0; i < land.attributes.position.count; i++) {
       const [x, z] = [land.attributes.position.getX(i), land.attributes.position.getZ(i)]
@@ -194,7 +199,7 @@ export async function createStreet(host) {
     box(240, 0.16, 0.22, mat('#a9a59b', { map: plaster }), 0, 0.03, 7.2)
 
     // ---- trees: crowns of photographed leaves ----
-    const leaf = own(new THREE.MeshStandardMaterial({ map: mango, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: phase === 'years' ? '#e6f0d0' : phase === 'weeks' ? '#b9bfae' : '#b5a88e' }))
+    const leaf = own(new THREE.MeshStandardMaterial({ map: mango, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: fair ? '#e6f0d0' : phase === 'weeks' ? '#b9bfae' : '#b5a88e' }))
     const card = own(new THREE.PlaneGeometry(1, 1))
     const shade = own(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mango, alphaTest: 0.45, side: THREE.DoubleSide }))
     const tree = (x, z, size, cards = 9) => {
@@ -208,6 +213,7 @@ export async function createStreet(host) {
         if (rnd() > 0.5) m.scale.x *= -1
         m.castShadow = m.receiveShadow = true
         scene.add(m)
+        sway.push({ m, axis: 'z', by: 0.022, turn: m.rotation.z, at: x })
       }
     }
     for (let i = 0; i < 48; i++) tree(-50 + i * 3.3 + rnd() * 2, -22 - rnd() * 22, 7 + rnd() * 5, 5)
@@ -312,7 +318,7 @@ export async function createStreet(host) {
         box(w * 0.94, 0.2, reach, mat('#a39c8f', { map: plaster }), 0, 0.1, front + reach / 2, g)
       }
       const plate = (tex, sw, y, z) => put(new THREE.PlaneGeometry(sw, sw / 4), own(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })), 0, y, z, g)
-      if (h.sign) plate(signs[h.sign], 2.5, h.porch ? 3.06 : 2.62, front + (h.porch ? 1.78 : 0.09))
+      if (h.sign) plate(signs[h.sign], 2.5, h.porch ? 3.06 : 2.78, front + (h.porch ? 1.78 : OUT + 0.08))
       if (state === 'closed') plate(signs.closed, 1.5, 1.62, front + 0.2).rotation.z = -0.05
 
       if (h.washing && !hit) {
@@ -324,7 +330,8 @@ export async function createStreet(host) {
           const p = cloth.attributes.position
           for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 18 + i) * 0.04 * (0.4 - p.getY(k)))
           cloth.computeVertexNormals()
-          put(cloth, mat(c, { side: THREE.DoubleSide }), a + 0.2 + i * 0.3, 1.5, 4.6, g)
+          cloth.translate(0, -0.31, 0) // it hangs from the line
+          sway.push({ m: put(cloth, mat(c, { side: THREE.DoubleSide }), a + 0.2 + i * 0.3, 1.81, 4.6, g), axis: 'x', by: 0.16, turn: 0, at: i * 0.7 })
         })
       }
       if (h.scooter && state === 'ok') {
@@ -377,6 +384,7 @@ export async function createStreet(host) {
         const flat = map === tin || map === plank
         const m = box(s * (flat ? 2.4 : 1.2), flat ? 0.04 : s * 0.7, s, mat(c, { map }), x, 0.06 + s * 0.2, 3.5 + near * near * 8.5)
         m.rotation.set((rnd() - 0.5) * 0.9, rnd() * 3, (rnd() - 0.5) * 0.7)
+        scraps.push(m)
       }
       ;[[-5.4, 4.9, 0.5], [3.9, 5.4, -0.6], [6.4, 8.6, 1.2]].forEach(([x, z, turn]) => {
         const m = box(0.95, 0.04, 2.5, mat('#98a2a6', { map: tin, bumpMap: tin, bumpScale: 3 }), x, 0.22, z, scene, 1.9)
@@ -388,6 +396,7 @@ export async function createStreet(host) {
         s.position.set(x, y, z)
         s.scale.setScalar(size)
         scene.add(s)
+        puffs.push(s)
       }
       // the column behind the homes, darker at its heart, then dust rolling between them
       for (let i = 0; i < 80; i++) {
@@ -461,11 +470,38 @@ export async function createStreet(host) {
         scene.add(m)
       }
     }
+    // where each piece of the blast comes to rest, for blast() to bring it there
+    scene.userData = {
+      sway,
+      scraps: scraps.map((m, i) => ({ m, to: m.position.clone(), turn: m.rotation.clone(), takes: 0.7 + ((i * 37) % 100) / 90, high: 1.5 + ((i * 53) % 100) / 22 })),
+      puffs: puffs.map((m, i) => ({ m, to: m.position.clone(), size: m.scale.x, opacity: m.material.opacity, turn: m.material.rotation, wait: i < 80 ? (i / 80) * 1.3 : 0.15, spin: i % 2 ? 0.05 : -0.05 })),
+    }
     return scene
+  }
+
+  // The blast as it happens, t seconds in: dust and smoke open out from behind the homes,
+  // pieces of roof and wall land on the street, and the smoke keeps turning.
+  const START = new THREE.Vector3(4.4, 0.8, -5.5)
+  const blast = (scene, t) => {
+    for (const { m, to, turn, takes, high } of scene.userData.scraps) {
+      const k = Math.min(1, t / takes)
+      m.position.set(START.x + (to.x - START.x) * (0.25 + 0.75 * k), 3 + (to.y - 3) * k * k + high * 4 * k * (1 - k), to.z * k)
+      m.rotation.set(turn.x + (1 - k) * 9, turn.y + (1 - k) * 5, turn.z)
+    }
+    for (const { m, to, size, opacity, turn, wait, spin } of scene.userData.puffs) {
+      const k = 1 - (1 - Math.min(1, Math.max(0, (t - wait) / 2.2))) ** 3
+      m.position.lerpVectors(START, to, k)
+      m.position.y += Math.sin(t * 0.25 + to.x) * 0.25 * k
+      m.scale.setScalar(size * (0.2 + 0.8 * k) * (1 + 0.04 * Math.sin(t * 0.4 + to.y)))
+      m.material.opacity = opacity * Math.min(1, k * 3)
+      m.material.rotation = turn + spin * t
+    }
   }
 
   const scenes = {}
   const at = new THREE.Vector3()
+  const size = new THREE.Vector2()
+  let shown = ''
   let phase = 'moment'
   const draw = () => {
     const [w, h] = [host.clientWidth, host.clientHeight]
@@ -484,6 +520,35 @@ export async function createStreet(host) {
   return {
     show(next) { phase = next; draw() },
     resize: draw,
+    /** make a scene ahead of time, so that arriving in it is smooth */
+    ready(of) { scenes[of] ??= build(of); renderer.compile(scenes[of], camera) },
+    /** one frame of the walk: scene, where to look, from how far, where in the picture that
+        point sits (0 to 1), and for the blast how many seconds ago it was */
+    film({ scene: of, at: aim, far, spot, side = 0.42, since = Infinity, shake = 0, wind = 0 }) {
+      const [w, h] = [host.clientWidth, host.clientHeight]
+      if (!w || !h) return
+      const ratio = Math.min(1.5, window.devicePixelRatio || 1)
+      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
+      renderer.getSize(size)
+      if (size.x !== w || size.y !== h) renderer.setSize(w, h, false)
+      const scene = (scenes[of] ??= build(of))
+      if (of === 'moment') blast(scene, Math.min(since, 1e4))
+      for (const { m, axis, by, turn, at: from } of scene.userData.sway) m.rotation[axis] = turn + by * (Math.sin(wind * 1.3 + from) + 0.5 * Math.sin(wind * 2.9 + from * 2.3))
+      renderer.shadowMap.autoUpdate = false
+      renderer.shadowMap.needsUpdate = shown !== of || (of === 'moment' && since < 2.5)
+      shown = of
+      // a tall screen sees a narrower piece of the street, not a smaller one
+      const half = w > h ? 27 : 15
+      camera.aspect = w / h
+      camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(half)) / camera.aspect))
+      camera.position.set(aim[0] - far * side, Math.max(1.9, aim[1] + far * 0.03), aim[2] + far * Math.sqrt(1 - side * side))
+      camera.lookAt(aim[0] + shake, aim[1] + shake * 0.6, aim[2])
+      camera.setViewOffset(w, h, (0.5 - spot[0]) * w, (0.5 - spot[1]) * h, w, h)
+      camera.updateMatrixWorld()
+      // the painted sky reaches the top of a tall screen too
+      scene.background ??= new THREE.Color(LIGHT[of].sky[0])
+      renderer.render(scene, camera)
+    },
     /** where the numbered points belong, in % of the picture */
     pins: (of) => ANCHORS[of].map((p) => { at.set(...p).project(camera); return { x: (at.x * 0.5 + 0.5) * 100, y: (-at.y * 0.5 + 0.5) * 100 } }),
     dispose() {
