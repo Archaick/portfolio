@@ -147,7 +147,7 @@ export default function App() {
           {profile.name}
         </a>
         <nav aria-label="Sections">
-          <a href="#jisr">Work</a>
+          <a href="#work">Work</a>
           <a href="#agreements">Partnerships</a>
           <a href="#experience">Experience</a>
           <a href="#contact">Contact</a>

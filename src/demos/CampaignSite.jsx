@@ -181,95 +181,17 @@ export function WorldMap() {
 }
 
 // ---------- the street ----------
-// The same five homes twice: this plain drawing, and over it the photographed 3D street
-// (street3d.js) once it has loaded, where the browser can draw it. Never people: what
-// changes is the street itself.
-const GROUND = 252
-const HOMES = [
-  { x: 28, w: 128, h: 84, wall: '#e9dcc4', roof: '#9aa3a8', patch: '#a0623e', plank: false, porch: true, washing: true },
-  { x: 176, w: 118, h: 78, wall: '#c98f5f', roof: '#7d878c', patch: '#8d5a3a', plank: true, dish: true, scooter: '#c8333a' },
-  { x: 314, w: 140, h: 90, wall: '#f1ede4', roof: '#8d4840', patch: '#7a3f3a', plank: false, porch: true },
-  { x: 474, w: 132, h: 86, wall: '#dfe9e4', roof: '#6f7f86', patch: '#8f6a48', plank: false, sign: 'Clinic' },
-  { x: 626, w: 150, h: 92, wall: '#efe3b8', roof: '#a14b3c', patch: '#7f3a30', plank: false, sign: 'School', porch: true },
-]
-
-function Home({ x, w, h, wall, roof, patch, plank, porch, dish, washing, scooter, sign, state }) {
-  const top = GROUND - h
-  const peak = top - Math.round(w * 0.34)
-  const sheets = Math.round(w / 14)
-  const gone = state === 'hit' ? [2, 3, 5, 6] : []
-  const fresh = state === 'rebuilt'
-  const shut = state === 'empty' || state === 'closed'
-  const win = (wx) => (
-    <g key={wx}>
-      <rect x={x + wx} y={top + 24} width="24" height="26" rx="2" className="st-glass" />
-      {state === 'hit' && <path d={`M${x + wx + 4} ${top + 28} l9 9 l-4 6 l10 7 M${x + wx + 20} ${top + 26} l-6 12`} className="st-crack" />}
-      {shut && <path d={`M${x + wx - 2} ${top + 30} h28 M${x + wx - 2} ${top + 42} h28`} className="st-board" />}
-    </g>
-  )
-  return (
-    <g>
-      <rect x={x} y={top} width={w} height={h} fill={wall} />
-      {plank && Array.from({ length: Math.floor(h / 9) }, (_, i) => <line key={i} x1={x} x2={x + w} y1={top + 9 * (i + 1)} y2={top + 9 * (i + 1)} className="st-plank" />)}
-      <rect x={x} y={GROUND - 10} width={w} height="10" className="st-base" />
-      {/* roof: tin sheets from the eave to the ridge, some patched; on a hit house some are gone */}
-      <polygon points={`${x - 10},${top + 2} ${x + w / 2},${peak} ${x + w + 10},${top + 2}`} className="st-under" />
-      {Array.from({ length: sheets }, (_, i) => {
-        if (gone.includes(i)) return null
-        const a = x - 10 + ((w + 20) * i) / sheets
-        const b = x - 10 + ((w + 20) * (i + 1)) / sheets
-        const ridge = (u) => peak + Math.abs(u - (x + w / 2)) * ((top + 2 - peak) / ((w + 20) / 2))
-        const tone = fresh ? '#cfd6da' : (i * 7 + w) % 5 === 0 ? patch : roof
-        return <polygon key={i} points={`${a},${top + 2} ${a},${ridge(a)} ${b},${ridge(b)} ${b},${top + 2}`} fill={tone} className="st-sheet" />
-      })}
-      {state === 'tarp' && <path d={`M${x - 6} ${top + 2} L${x + w / 2} ${peak + 4} L${x + w + 6} ${top + 2} Q${x + w / 2} ${top + 12} ${x - 6} ${top + 2}Z`} className="st-tarp" />}
-      {dish && <ellipse cx={x + w - 24} cy={peak + 30} rx="11" ry="5" className="st-dish" />}
-      {win(14)}{win(w - 38)}
-      <rect x={x + w / 2 - 12} y={GROUND - 46} width="24" height="46" className="st-door" />
-      {shut && <path d={`M${x + w / 2 - 14} ${GROUND - 40} l28 22 M${x + w / 2 + 14} ${GROUND - 40} l-28 22`} className="st-board" />}
-      {porch && <path d={`M${x + 4} ${GROUND - 54} h${w - 8} M${x + 8} ${GROUND - 54} v54 M${x + w - 8} ${GROUND - 54} v54`} className="st-porch" />}
-      {sign && <g><rect x={x + w / 2 - 30} y={top + 4} width="60" height="16" rx="3" className="st-sign" /><text x={x + w / 2} y={top + 16} className="st-sign-text">{sign}</text></g>}
-      {state === 'closed' && <g><rect x={x + w / 2 - 26} y={GROUND - 66} width="52" height="14" rx="2" className="st-closed" /><text x={x + w / 2} y={GROUND - 56} className="st-closed-text">CLOSED</text></g>}
-      {washing && <g><path d={`M${x + w + 4} ${GROUND - 46} q20 8 40 0`} className="st-line" />{['#e5699a', '#3f6fb5', '#f2efe6', '#e2a13a'].map((c, i) => <rect key={c} x={x + w + 8 + i * 9} y={GROUND - 44 + (i % 2)} width="7" height="11" fill={c} />)}</g>}
-      {scooter && <g transform={`translate(${x + w + 6} ${GROUND - 4})`}><circle r="5" cx="2" className="st-wheel" /><circle r="5" cx="22" className="st-wheel" /><path d="M2 -6 h16 l5 -9 h-6" fill="none" stroke={scooter} strokeWidth="4" strokeLinecap="round" /></g>}
-    </g>
-  )
-}
-
-const LOOKS = {
-  moment: ['ok', 'hit', 'hit', 'hit', 'ok'],
-  weeks: ['ok', 'empty', 'tarp', 'closed', 'ok'],
-  years: ['ok', 'ok', 'rebuilt', 'ok', 'empty'],
-}
+// Three pictures of the 3D street (street3d.js), so it is there at once and costs the page
+// nothing; the page /one-street walks through the street itself. Never people: what changes
+// is the street.
+const PICTURES = import.meta.glob('../assets/street/*-*.webp', { eager: true, import: 'default' })
+const picture = (id, shape) => PICTURES[`../assets/street/${id}-${shape}.webp`]
 
 function Street() {
   const [phase, setPhase] = useState(0)
   const [point, setPoint] = useState(0)
   const p = PHASES[phase]
-  const look = LOOKS[p.id]
   const tabs = useRef([])
-  const host = useRef(null)
-  const street = useRef(null)
-  const [pins, setPins] = useState(null) // set once the 3D street is showing
-  useEffect(() => {
-    let gone = false
-    let ro
-    import('./street3d').then((m) => m.createStreet(host.current)).then((made) => {
-      if (gone) { made.dispose(); return }
-      street.current = made
-      made.show(PHASES[0].id)
-      const place = () => {
-        made.resize()
-        setPins(Object.fromEntries(PHASES.map((ph) => [ph.id, made.pins(ph.id)])))
-      }
-      place()
-      ro = new ResizeObserver(place)
-      ro.observe(host.current)
-    }).catch(() => {}) // the drawing stays
-    return () => { gone = true; ro?.disconnect(); street.current?.dispose(); street.current = null }
-  }, [])
-  useEffect(() => { street.current?.show(p.id) }, [p.id])
-  const spot = (i) => pins?.[p.id][i] ?? p.points[i]
   const pick = (i) => { setPhase(i); setPoint(0) }
   const keys = (e) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -285,49 +207,16 @@ function Street() {
           <button key={ph.id} ref={(el) => { tabs.current[i] = el }} type="button" role="tab" aria-selected={i === phase} tabIndex={i === phase ? 0 : -1} onClick={() => pick(i)}>{ph.tab}</button>
         ))}
       </div>
-      <div className={`st-scene ${p.id}`} role="tabpanel" aria-label={p.tab}>
-        <svg viewBox="0 0 800 330" aria-hidden="true">
-          <defs>
-            <linearGradient id="st-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="st-sky-a" /><stop offset="1" className="st-sky-b" /></linearGradient>
-          </defs>
-          <rect width="800" height="330" fill="url(#st-sky)" />
-          <path d="M0 200 Q120 150 240 185 T520 175 T800 160 V260 H0Z" className="st-hills" />
-          <rect y={GROUND} width="800" height="78" className="st-verge" />
-          <rect y={GROUND + 22} width="800" height="40" className="st-road" />
-          <path d={`M0 ${GROUND + 42} H800`} className="st-lane" />
-          {/* a power pole along the street */}
-          <path d={`M792 ${GROUND} V150 M782 160 h20`} className="st-pole" />
-          <path d={p.id === 'moment' ? 'M0 158 Q300 175 560 168 M640 172 Q700 200 712 236' : 'M0 158 Q400 178 782 160'} className="st-wire" />
-          {HOMES.map((h, i) => <Home key={i} {...h} state={look[i]} />)}
-          {p.id === 'moment' && (
-            <g className="st-blast">
-              <circle cx="416" cy="180" r="120" className="st-ring" />
-              {[[380, 150, 46], [440, 135, 38], [470, 175, 34], [340, 175, 30], [410, 110, 30]].map(([cx, cy, r]) => <circle key={cx + cy} cx={cx} cy={cy} r={r} className="st-dust" />)}
-              {[[300, 288], [356, 296], [452, 284], [520, 300], [600, 290]].map(([dx, dy]) => <rect key={dx} x={dx} y={dy} width="10" height="5" className="st-debris" transform={`rotate(${dx % 40} ${dx} ${dy})`} />)}
-            </g>
-          )}
-          {p.id === 'weeks' && (
-            <g>
-              {/* a dry water tank and the cans waiting at it */}
-              <rect x="690" y="196" width="42" height="40" rx="5" className="st-tank" />
-              <path d={`M711 236 v10 h8`} className="st-pipe" />
-              {[0, 1, 2, 3].map((i) => <rect key={i} x={640 + i * 14} y={GROUND + 8} width="10" height="13" rx="2" className="st-can" />)}
-              {/* what a family could carry */}
-              <g transform={`translate(110 ${GROUND + 6})`}><rect width="30" height="16" rx="3" className="st-bag" /><rect x="34" y="4" width="20" height="12" rx="3" className="st-bag b" /><circle cx="6" cy="20" r="4" className="st-wheel" /><circle cx="24" cy="20" r="4" className="st-wheel" /></g>
-            </g>
-          )}
-          {p.id === 'years' && (
-            <g>
-              {/* a fenced patch of ground still to be cleared */}
-              <path d={`M330 ${GROUND + 2} h120 M330 ${GROUND - 8} h120`} className="st-tape" />
-              {[330, 370, 410, 450].map((fx) => <line key={fx} x1={fx} x2={fx} y1={GROUND - 14} y2={GROUND + 6} className="st-post" />)}
-              <g transform={`translate(390 ${GROUND - 34})`}><path d="M0 -14 L14 10 H-14Z" className="st-warn" /><text y="7" className="st-warn-text">!</text></g>
-            </g>
-          )}
-        </svg>
-        <div ref={host} className={`st-real ${pins ? 'on' : ''}`} aria-hidden="true" />
+      <div className="st-scene" role="tabpanel" aria-label={p.tab}>
+        {PHASES.map((ph) => (
+          <picture key={ph.id} className={ph.id === p.id ? 'on' : undefined}>
+            <source media="(max-width: 560px)" srcSet={picture(ph.id, 'tall')} />
+            <img src={picture(ph.id, 'wide')} alt="" />
+          </picture>
+        ))}
         {p.points.map((pt, i) => (
-          <button key={pt.title} type="button" className={`st-pin ${i === point ? 'on' : ''}`} style={{ left: `${spot(i).x}%`, top: `${spot(i).y}%` }}
+          <button key={pt.title} type="button" className={`st-pin ${i === point ? 'on' : ''}`}
+            style={{ '--wx': `${pt.wide[0]}%`, '--wy': `${pt.wide[1]}%`, '--tx': `${pt.tall[0]}%`, '--ty': `${pt.tall[1]}%` }}
             onClick={() => setPoint(i)} aria-pressed={i === point} aria-label={`${i + 1}. ${pt.title}`}>{i + 1}</button>
         ))}
       </div>
@@ -335,20 +224,20 @@ function Street() {
         <strong>{point + 1}. {p.points[point].title}</strong>
         <span>{p.points[point].text}</span>
       </div>
-      <p className="cs-foot">Illustrative. On a live site each point links to a documented case and its source, and the same steps read as a plain list without the drawing.</p>
+      <p className="cs-foot">Illustrative. On a live site each point links to a documented case and its source, and the same steps read as a plain list without the picture.</p>
     </div>
   )
 }
 
 export default function CampaignSite() {
-  const [tab, setTab] = useState('map')
+  const [tab, setTab] = useState(() => (monthFromHash() ? 'map' : 'street')) // a shared link opens its map
   return (
     <div className="cs">
       <div className="cs-bar">
         <span className="cs-brand"><i aria-hidden="true" /> Safer Cities <small>Concept</small></span>
         <div className="cs-tabs" role="group" aria-label="Show">
-          <button type="button" aria-pressed={tab === 'map'} onClick={() => setTab('map')}>Where countries stand</button>
           <button type="button" aria-pressed={tab === 'street'} onClick={() => setTab('street')}>What happens in a town</button>
+          <button type="button" aria-pressed={tab === 'map'} onClick={() => setTab('map')}>Where countries stand</button>
         </div>
       </div>
       {tab === 'map' ? <WorldMap /> : <Street />}

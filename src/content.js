@@ -15,21 +15,20 @@ export const profile = {
 
 export const projects = [
   {
-    id: 'jisr',
-    role: 'Co-founder and sole developer. 140+ active students in the first cohort.',
-    name: 'JISR',
-    tagline: 'An online Arabic programme for Indonesians',
-    url: 'https://ar-jisr.web.app',
-    host: 'ar-jisr.web.app',
-    problem:
-      'Indonesians who want to learn Arabic had few structured, affordable online programmes built for them.',
+    id: 'campaign',
+    role: 'My own concept. It grew out of my proposal for an international NGO’s website tender in December 2026. Demo data, not a client’s website.',
+    name: 'Campaign map & town explainer',
+    tagline: 'The interactive core of an advocacy website: where every country stands, how that changed, and what it means for one town',
+    problem: 'Campaign websites often list facts that visitors scroll past. Here a diplomat, journalist or supporter sees in seconds where their own country stands, without graphic images.',
     built: [
-      'A complete learning platform, built end to end as the sole developer',
-      'Arabic right-to-left support alongside Indonesian',
-      'Online payments and built-in accounting',
+      'A world map coloured by who has signed, with layers, a month-by-month play button and figures that recalculate from the data',
+      'A country check, a share link that opens the map at the chosen month, and the data as a CSV download',
+      'A realistic 3D street you walk down by scrolling: before the attack, the moment, weeks after and years after',
+      'Built so staff update one table and the map, figures and country pages all follow',
     ],
-    stack: ['React', 'Firebase', 'JavaScript', 'Tailwind CSS'],
-    demo: 'quiz',
+    stack: ['React', 'd3-geo', 'Firebase'],
+    demo: 'campaign',
+    page: { href: '/one-street', label: 'See it as a full page' },
   },
   {
     id: 'tadarus',
@@ -46,6 +45,23 @@ export const projects = [
     ],
     stack: ['React', 'Mantine', 'Firebase', 'd3-geo', 'PWA'],
     demo: 'globe',
+  },
+  {
+    id: 'jisr',
+    role: 'Co-founder and sole developer. 140+ active students in the first cohort.',
+    name: 'JISR',
+    tagline: 'An online Arabic programme for Indonesians',
+    url: 'https://ar-jisr.web.app',
+    host: 'ar-jisr.web.app',
+    problem:
+      'Indonesians who want to learn Arabic had few structured, affordable online programmes built for them.',
+    built: [
+      'A complete learning platform, built end to end as the sole developer',
+      'Arabic right-to-left support alongside Indonesian',
+      'Online payments and built-in accounting',
+    ],
+    stack: ['React', 'Firebase', 'JavaScript', 'Tailwind CSS'],
+    demo: 'quiz',
   },
   {
     id: 'hijaz',
@@ -80,22 +96,6 @@ export const projects = [
     ],
     stack: ['React', 'TypeScript', 'three.js', 'Firebase'],
     demo: 'village',
-  },
-  {
-    id: 'campaign',
-    role: 'My own concept. It grew out of my proposal for an international NGO’s website tender in December 2026. Demo data, not a client’s website.',
-    name: 'Campaign map & town explainer',
-    tagline: 'The interactive core of an advocacy website: where every country stands, how that changed, and what it means for one town',
-    problem: 'Campaign websites often list facts that visitors scroll past. Here a diplomat, journalist or supporter sees in seconds where their own country stands, without graphic images.',
-    built: [
-      'A world map coloured by who has signed, with layers, a month-by-month play button and figures that recalculate from the data',
-      'A country check, a share link that opens the map at the chosen month, and the data as a CSV download',
-      'A realistic 3D village street at three moments (the attack, weeks after, years after), usable by keyboard',
-      'Built so staff update one table and the map, figures and country pages all follow',
-    ],
-    stack: ['React', 'd3-geo', 'Firebase'],
-    demo: 'campaign',
-    page: { href: '/one-street', label: 'See it as a full page' },
   },
 ]
 

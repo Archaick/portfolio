@@ -6,8 +6,8 @@ import plasterUrl from '../assets/street/plaster.webp'
 import tinUrl from '../assets/street/tin.webp'
 
 // The campaign's street in 3D: five homes, before an attack and at three moments after it, in
-// photographed surfaces (zinc, planks, plaster, earth, leaves). In the portfolio's demo it is a still
-// picture, drawn when a moment is chosen; the page /one-street walks through it with `film`.
+// photographed surfaces (zinc, planks, plaster, earth, leaves). The page /one-street walks through
+// it with `film`; the portfolio's demo shows pictures of it (assets/street/*-wide, *-tall).
 // Never people: what changes is the street itself. Metres; the viewer stands across the road.
 
 const HOMES = [
@@ -22,12 +22,6 @@ const LOOKS = {
   moment: ['ok', 'hit', 'hit', 'hit', 'ok'],
   weeks: ['ok', 'empty', 'tarp', 'closed', 'ok'],
   years: ['ok', 'ok', 'rebuilt', 'ok', 'empty'],
-}
-// what each numbered point is about, in the same order as PHASES' points
-const ANCHORS = {
-  moment: [[4.4, 6.6, -3], [-8.7, 4.4, 1.5], [13.4, 4.6, 3.6]],
-  weeks: [[14.2, 2.6, 4.4], [-4.6, 2.3, 5.4], [8.9, 3.6, 3.4]],
-  years: [[4.4, 1.9, 4.6], [0, 4.3, 1.5], [18.2, 3.7, 3.4]],
 }
 const LIGHT = {
   before: { sky: ['#6fa3cf', '#f6e3c4'], fog: '#eadcc4', sun: '#ffe2b4', power: 3.6, fill: 1.45, far: 170 },
@@ -499,27 +493,10 @@ export async function createStreet(host) {
   }
 
   const scenes = {}
-  const at = new THREE.Vector3()
   const size = new THREE.Vector2()
   let shown = ''
-  let phase = 'moment'
-  const draw = () => {
-    const [w, h] = [host.clientWidth, host.clientHeight]
-    if (!w || !h) return
-    renderer.setSize(w, h, false)
-    camera.aspect = w / h
-    camera.position.set(-11, 3.9, 27)
-    camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.aspect < 1.8 ? 27 : 31)) / camera.aspect))
-    camera.lookAt(1.6, 3.5, 0)
-    camera.updateProjectionMatrix()
-    camera.updateMatrixWorld()
-    scenes[phase] ??= build(phase)
-    renderer.render(scenes[phase], camera)
-  }
   host.appendChild(renderer.domElement)
   return {
-    show(next) { phase = next; draw() },
-    resize: draw,
     /** make a scene ahead of time, so that arriving in it is smooth */
     ready(of) { scenes[of] ??= build(of); renderer.compile(scenes[of], camera) },
     /** one frame of the walk: scene, where to look, from how far, where in the picture that
@@ -549,8 +526,6 @@ export async function createStreet(host) {
       scene.background ??= new THREE.Color(LIGHT[of].sky[0])
       renderer.render(scene, camera)
     },
-    /** where the numbered points belong, in % of the picture */
-    pins: (of) => ANCHORS[of].map((p) => { at.set(...p).project(camera); return { x: (at.x * 0.5 + 0.5) * 100, y: (-at.y * 0.5 + 0.5) * 100 } }),
     dispose() {
       bin.forEach((o) => o.dispose())
       renderer.dispose()

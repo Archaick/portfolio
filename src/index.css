@@ -170,7 +170,8 @@ img { max-width: 100%; }
   .hero h1 { font-size: min(2.35rem, 9.6vw); max-width: none; }
   /* the demos' own heights, so nothing moves when they arrive */
   .demo-loading.quiz { min-height: 478px; }
-  .demo-loading.globe, .demo-loading.campaign { min-height: 689px; }
+  .demo-loading.globe { min-height: 689px; }
+  .demo-loading.campaign { min-height: 669px; }
   .demo-loading.village { min-height: 569px; }
   .demo-loading.portal { min-height: 437px; }
   .top nav a:nth-child(2), .top nav a:nth-child(3) { display: none; }

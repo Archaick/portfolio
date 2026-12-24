@@ -7,7 +7,7 @@ export default function Hero() {
         <h1>{profile.headline}</h1>
         <p>{profile.sub}</p>
         <div className="actions">
-          <a className="btn btn-sun" href="#jisr">See my work</a>
+          <a className="btn btn-sun" href="#work">See my work</a>
           <a className="btn btn-line" href={`mailto:${profile.email}`}>Email me</a>
         </div>
       </div>

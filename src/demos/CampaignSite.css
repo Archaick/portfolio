@@ -67,55 +67,11 @@
 .cs-phases { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
 .cs-phases button { padding: 10px 8px; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 0.92rem; font-weight: 400; color: var(--muted); }
 .cs-phases button[aria-selected='true'] { border-color: var(--amber); color: #0b1c30; font-weight: 500; }
-.st-real { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s; }
-.st-real.on { opacity: 1; }
-.st-real canvas { display: block; width: 100%; height: 100%; }
-.st-scene { position: relative; border-radius: 8px; overflow: hidden; }
-.st-scene svg { display: block; width: 100%; height: auto; }
-.st-sky-a { stop-color: #8fc3ea; }
-.st-sky-b { stop-color: #dcefff; }
-.moment .st-sky-a { stop-color: #a89a8a; }
-.moment .st-sky-b { stop-color: #e2cfb6; }
-.weeks .st-sky-a { stop-color: #8796a6; }
-.weeks .st-sky-b { stop-color: #c9d2da; }
-.st-hills { fill: #7fa86a; opacity: 0.75; }
-.moment .st-hills, .weeks .st-hills { fill: #8b9a72; }
-.st-verge { fill: #b9ad8f; }
-.st-road { fill: #4c4f56; }
-.st-lane { stroke: #e8e2cf; stroke-width: 2; stroke-dasharray: 18 14; }
-.st-pole { stroke: #5e4c3c; stroke-width: 4; fill: none; }
-.st-wire { stroke: #2b2b30; stroke-width: 1.4; fill: none; }
-.st-plank { stroke: rgba(70, 40, 20, 0.35); stroke-width: 1; }
-.st-base { fill: #9d9990; }
-.st-under { fill: #4a3a30; }
-.st-sheet { stroke: rgba(0, 0, 0, 0.18); stroke-width: 0.6; }
-.st-tarp { fill: #2f6fd6; opacity: 0.92; }
-.st-dish { fill: #c9ced2; stroke: #8a9096; }
-.st-glass { fill: #222c3a; stroke: #f6f7f8; stroke-width: 2; }
-.st-crack { stroke: #f6f7f8; stroke-width: 1.2; fill: none; }
-.st-board { stroke: #8a7358; stroke-width: 5; stroke-linecap: round; }
-.st-door { fill: #6b4b35; }
-.st-porch { stroke: #8a7358; stroke-width: 4; fill: none; }
-.st-sign { fill: #fff; stroke: #2f6f8f; stroke-width: 1.5; }
-.st-sign-text { font: 800 10px var(--sans); fill: #2f4f6f; text-anchor: middle; }
-.st-closed { fill: #c8333a; }
-.st-closed-text { font: 800 9px var(--sans); fill: #fff; text-anchor: middle; letter-spacing: 0.08em; }
-.st-line { stroke: #555; fill: none; }
-.st-wheel { fill: #16181c; }
-.st-ring { fill: none; stroke: rgba(255, 240, 220, 0.55); stroke-width: 3; }
-.st-dust { fill: rgba(150, 138, 122, 0.55); }
-.st-debris { fill: #8a7d6c; }
-.st-tank { fill: #4f7fa6; }
-.st-pipe { stroke: #3d3d3d; stroke-width: 4; fill: none; }
-.st-can { fill: #e2b23a; }
-.st-bag { fill: #6d5fa8; }
-.st-bag.b { fill: #b5583c; }
-.st-tape { stroke: #e04a3a; stroke-width: 3; stroke-dasharray: 10 6; }
-.st-post { stroke: #6b5a48; stroke-width: 3; }
-.st-warn { fill: #ffd36a; stroke: #3a2a10; stroke-width: 1.5; }
-.st-warn-text { font: 900 13px var(--sans); fill: #3a2a10; text-anchor: middle; }
+.st-scene { position: relative; aspect-ratio: 1400 / 575; border-radius: 8px; overflow: hidden; background: #cbb69a; }
+.st-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.5s; }
+.st-scene .on img { opacity: 1; }
 .st-pin {
-  position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; padding: 0;
+  position: absolute; left: var(--wx); top: var(--wy); width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; padding: 0;
   border: 2px solid #fff; background: #0b1c30; color: #fff !important; font-weight: 500; font-size: 0.9rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
@@ -131,13 +87,12 @@
   .cs-figures b { font-size: 1.7rem; }
   .cs-figures span { display: block; font-size: 0.8rem; line-height: 1.35; }
   .cs-canvas svg { max-height: 46svh; }
-  .st-scene > svg { max-height: 58svh; }
 }
 @media (max-width: 560px) {
   .cs-figures b { font-size: 1.6rem; }
-  .st-scene:has(.st-real.on) { aspect-ratio: 4 / 3; }
+  .st-scene { aspect-ratio: 4 / 3; }
   .cs-tabs { width: 100%; }
   .cs-tabs button { flex: 1; }
-  .st-pin { width: 26px; height: 26px; margin: -13px 0 0 -13px; font-size: 0.74rem; }
+  .st-pin { left: var(--tx); top: var(--ty); width: 26px; height: 26px; margin: -13px 0 0 -13px; font-size: 0.74rem; }
 }
-@media (prefers-reduced-motion: reduce) { .cs-c { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cs-c, .st-scene img { transition: none; } }

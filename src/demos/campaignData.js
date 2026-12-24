@@ -38,33 +38,33 @@ export const MEMBERS = [
 ]
 
 // The street explainer: three moments, three points each. Illustrative, not real cases.
-// x and y are where the marker sits on the street drawing, in percent.
+// `wide` and `tall` are where the marker sits on the wide and the phone picture, in percent.
 export const PHASES = [
   {
     id: 'moment',
     tab: 'The moment',
     points: [
-      { x: 52, y: 34, title: 'The blast reaches far', text: 'Explosive weapons with wide-area effects damage everything around the target: the homes, the shops and everyone on the street.' },
-      { x: 30, y: 30, title: 'Roofs and windows go first', text: 'Tin roofs and glass give way within seconds, so families several houses away lose their shelter too.' },
-      { x: 76, y: 70, title: 'Power and water are cut', text: 'Cables and pipes along the street break, and services stop for the whole neighbourhood, not just one house.' },
+      { wide: [53.1, 31.1], tall: [53.7, 37.8], title: 'The blast reaches far', text: 'Explosive weapons with wide-area effects damage everything around the target: the homes, the shops and everyone on the street.' },
+      { wide: [19.9, 43.1], tall: [14.5, 45.5], title: 'Roofs and windows go first', text: 'Tin roofs and glass give way within seconds, so families several houses away lose their shelter too.' },
+      { wide: [82.3, 42.8], tall: [88, 45.3], title: 'Power and water are cut', text: 'Cables and pipes along the street break, and services stop for the whole neighbourhood, not just one house.' },
     ],
   },
   {
     id: 'weeks',
     tab: 'Weeks after',
     points: [
-      { x: 86, y: 52, title: 'The water stops', text: 'With pipes and pumps broken, families queue for water or buy it, and illness spreads faster.' },
-      { x: 18, y: 64, title: 'Families leave', text: 'Many leave homes they can no longer live in, often more than once, and take only what they can carry.' },
-      { x: 62, y: 42, title: 'The clinic is closed', text: 'Damaged or without power, the nearest clinic sends patients far away, just when more people need care.' },
+      { wide: [85.5, 55.7], tall: [91.8, 53.7], title: 'The water stops', text: 'With pipes and pumps broken, families queue for water or buy it, and illness spreads faster.' },
+      { wide: [37.6, 61.8], tall: [35.3, 57.6], title: 'Families leave', text: 'Many leave homes they can no longer live in, often more than once, and take only what they can carry.' },
+      { wide: [72.5, 49.3], tall: [76.5, 49.6], title: 'The clinic is closed', text: 'Damaged or without power, the nearest clinic sends patients far away, just when more people need care.' },
     ],
   },
   {
     id: 'years',
     tab: 'Years after',
     points: [
-      { x: 47, y: 74, title: 'Remnants in the ground', text: 'Unexploded items keep yards and fields closed until they are found and cleared.' },
-      { x: 33, y: 33, title: 'Rebuilding is slow', text: 'Roofs are patched long before homes are rebuilt, and some families never come back.' },
-      { x: 80, y: 38, title: 'Years of learning lost', text: 'When a school is damaged or used as a shelter, children can miss years of lessons.' },
+      { wide: [63.9, 62.3], tall: [66.4, 58], title: 'Remnants in the ground', text: 'Unexploded items keep yards and fields closed until they are found and cleared.' },
+      { wide: [47.6, 44.4], tall: [47.1, 46.4], title: 'Rebuilding is slow', text: 'Roofs are patched long before homes are rebuilt, and some families never come back.' },
+      { wide: [90.7, 48.5], tall: [94, 49], title: 'Years of learning lost', text: 'When a school is damaged or used as a shelter, children can miss years of lessons.' },
     ],
   },
 ]
