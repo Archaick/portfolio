@@ -1,5 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Hero from './Hero'
+import Dawn from './space/Dawn'
+import earthWhole from './assets/earth/earth-night.webp'
+import earthNear from './assets/earth/earth-night-tour.webp'
+import clouds from './assets/earth/clouds.webp'
+import galaxy from './assets/earth/milky-way.webp'
 import Journey from './Journey'
 import portrait from './assets/saeed.webp'
 import {
@@ -12,21 +17,22 @@ function NoSpace({ onFail }) {
   useEffect(() => onFail(), [onFail])
   return null
 }
-const Space = lazy(() => import('./space/Space').catch(() => ({ default: NoSpace })))
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const fetched = () => import('./space/Space').catch(() => ({ default: NoSpace }))
+// the 3D Earth and its pictures are asked for at once and together, not one after the other
+const early = calm() ? null : fetched()
+if (early) [earthWhole, earthNear, clouds, galaxy].forEach((src) => { new Image().src = src })
+const Space = lazy(() => early ?? fetched())
 function Backdrop() {
-  const [live, setLive] = useState(false)
   const [still, setStill] = useState(calm)
+  const [dawn, setDawn] = useState(true)
   const fail = useCallback(() => setStill(true), [])
-  useEffect(() => {
-    if (calm()) return undefined
-    const id = setTimeout(() => setLive(true), 150)
-    return () => clearTimeout(id)
-  }, [])
+  const ready = useCallback(() => setTimeout(() => setDawn(false), 1500), []) // once it has faded in
+  if (still) return <div className="space-still" aria-hidden="true" />
   return (
     <>
-      {still && <div className="space-still" aria-hidden="true" />}
-      {live && !still && <Suspense fallback={null}><Space onFail={fail} /></Suspense>}
+      {dawn && <Dawn />}
+      <Suspense fallback={null}><Space onReady={ready} onFail={fail} /></Suspense>
     </>
   )
 }

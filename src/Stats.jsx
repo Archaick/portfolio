@@ -3,7 +3,8 @@ import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signO
 import { collection, deleteDoc, doc, getCountFromServer, getDocs, getFirestore, limit, orderBy, query } from 'firebase/firestore'
 import { app } from './firebase'
 import { OWNER_KEY, SECTIONS } from './visits'
-import './Stats.base.css'
+import { CAPITALS } from './capitals'
+import earth from './assets/earth/earth-night.webp'
 import './Stats.css'
 
 // Saeed's private visitor page, at /#stats. Linked from nowhere. Sign in with Google; the
@@ -48,13 +49,7 @@ function tally(rows, key, max = 8) {
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0)
 
-const Shell = ({ children }) => (
-  <div className="stats">
-    <div className="aurora" aria-hidden="true"><div className="aurora-spin"><i /><i /><i /><i /></div></div>
-    <div className="tile-field" aria-hidden="true" />
-    {children}
-  </div>
-)
+const Shell = ({ children }) => <div className="stats">{children}</div>
 
 const GoogleMark = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -65,13 +60,72 @@ const GoogleMark = () => (
   </svg>
 )
 
-// A ranked list with a bar behind each row. `onPick` makes rows clickable (filters).
-function Bars({ title, items, total, empty, unit = '', onPick, picked, percent }) {
+// The Earth at night with a light where each country's visitors are, closed in on those countries.
+// Pressing a light shows only that country.
+function VisitorMap({ rows, picked, onPick }) {
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 760)
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < 760)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  const lights = useMemo(() => {
+    const m = new Map()
+    for (const r of rows) {
+      const at = CAPITALS[r.cc]
+      if (!at) continue
+      if (!m.has(r.cc)) m.set(r.cc, { name: r.country, at, n: 0 })
+      m.get(r.cc).n += 1
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n)
+  }, [rows])
+  const shape = narrow ? 1.35 : 2.7 // width to height
+  const lats = lights.length ? lights.map((l) => l.at[0]) : [40, -10]
+  const lons = lights.length ? lights.map((l) => l.at[1]) : [20, 120]
+  const mid = (a) => (Math.min(...a) + Math.max(...a)) / 2
+  const reach = (a) => Math.max(...a) - Math.min(...a)
+  const wide = Math.min(360, Math.max(narrow ? 75 : 130, reach(lons) * 1.35, reach(lats) * 1.6 * shape))
+  const high = wide / shape
+  const lon0 = Math.min(180 - wide, Math.max(-180, mid(lons) - wide / 2))
+  const lat0 = high >= 180 ? high / 2 : Math.max(-90 + high, Math.min(90, mid(lats) + high / 2))
+  const most = lights[0]?.n || 1
+  // the busiest few are named, unless the name would fall on another's
+  const named = []
+  for (const l of lights) {
+    const clear = named.every((o) => Math.abs(o.at[1] - l.at[1]) / wide > (narrow ? 0.4 : 0.14) || Math.abs(o.at[0] - l.at[0]) / high > 0.09)
+    if (named.length < 4 && clear) named.push(l)
+  }
+  return (
+    <div className="st-map" style={{ aspectRatio: shape }}>
+      <img
+        src={earth} alt=""
+        style={{ width: `${(360 / wide) * 100}%`, height: `${(180 / high) * 100}%`, left: `${((-180 - lon0) / wide) * 100}%`, top: `${((lat0 - 90) / high) * 100}%` }}
+      />
+      {lights.map((l) => {
+        const x = ((l.at[1] - lon0) / wide) * 100
+        return (
+          <button
+            key={l.name} type="button"
+            className={`st-light ${picked === l.name ? 'on' : ''} ${picked && picked !== l.name ? 'off' : ''} ${named.includes(l) ? 'named' : ''} ${x > 78 ? 'left' : ''}`}
+            style={{ left: `${x}%`, top: `${((lat0 - l.at[0]) / high) * 100}%`, '--s': `${16 + 34 * Math.sqrt(l.n / most)}px` }}
+            aria-pressed={picked === l.name}
+            onClick={() => onPick(l.name)}
+          >
+            <i /><span>{l.name} <b>{l.n}</b></span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// A ranked list with a bar under each row. `onPick` makes rows clickable (filters).
+function Bars({ title, note, items, total, empty, onPick, picked, percent }) {
   const top = percent ? 100 : items[0]?.[1] || 1
   return (
-    <section className="st-card">
-      <h2>{title}</h2>
-      {items.length === 0 ? <p className="st-empty">{empty}</p> : (
+    <section>
+      <h2>{title}{note && <small>{note}</small>}</h2>
+      {items.length === 0 ? <p className="st-muted">{empty}</p> : (
         <ol className="st-bars">
           {items.map(([k, n]) => {
             const v = percent ? pct(n, total) : n
@@ -82,9 +136,9 @@ function Bars({ title, items, total, empty, unit = '', onPick, picked, percent }
                   className={`st-row ${picked === k ? 'on' : ''}`}
                   {...(onPick ? { type: 'button', onClick: () => onPick(k), title: `Show only ${k}` } : {})}
                 >
-                  <span className="st-bar" style={{ width: `${Math.max(2, (v / top) * 100)}%` }} />
                   <span className="st-label">{k}</span>
-                  <span className="st-n">{percent ? `${v}%` : n}{unit}</span>
+                  <span className="st-n">{percent ? `${v}%` : n}</span>
+                  <span className="st-bar"><i style={{ width: `${(v / top) * 100}%` }} /></span>
                 </Row>
               </li>
             )
@@ -112,11 +166,8 @@ function Daily({ rows, from }) {
   const max = Math.max(1, ...days.map((d) => d.n))
   const fmt = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
   return (
-    <section className="st-card st-daily">
-      <div className="st-daily-head">
-        <h2>Visits per day</h2>
-        <span className="st-muted">last 30 days · busiest {max}</span>
-      </div>
+    <section className="st-daily">
+      <h2>Visits per day<small>Last 30 days, {max} on the busiest</small></h2>
       <div className="st-chart" onMouseLeave={() => setTip(null)}>
         {days.map((d, i) => (
           <div
@@ -128,7 +179,7 @@ function Daily({ rows, from }) {
             aria-label={`${fmt(d.t)}: ${d.n} ${d.n === 1 ? 'visit' : 'visits'}`}
           >
             <span style={{ height: `${d.n ? Math.max(4, (d.n / max) * 100) : 0}%` }} />
-            {tip === i && <em className="st-tip">{fmt(d.t)} · <b>{d.n}</b> {d.n === 1 ? 'visit' : 'visits'}</em>}
+            {tip === i && <em className="st-tip">{fmt(d.t)}, <b>{d.n}</b> {d.n === 1 ? 'visit' : 'visits'}</em>}
           </div>
         ))}
       </div>
@@ -204,21 +255,19 @@ export default function Stats() {
   }
 
   const from = since(range)
-  const rows = useMemo(() => (data?.rows ?? []).filter((r) => {
-    const t = r.at?.toDate().getTime() ?? Date.now()
-    return t >= from && (!country || r.country === country)
-  }), [data, from, country])
+  const inRange = useMemo(() => (data?.rows ?? []).filter((r) => (r.at?.toDate().getTime() ?? Date.now()) >= from), [data, from])
+  const rows = useMemo(() => inRange.filter((r) => !country || r.country === country), [inRange, country])
 
   if (user === undefined) return <Shell><p className="st-loading">Loading…</p></Shell>
 
   if (!user) {
     return (
       <Shell>
-        <div className="st-gate st-card">
-          <img src="/favicon.svg" alt="" width="56" height="56" />
+        <div className="st-gate">
+          <img src="/favicon.svg" alt="" width="72" height="72" />
           <button
             type="button"
-            className="btn btn-light st-google"
+            className="btn btn-sun st-google"
             onClick={() => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => setError(e.message))}
           >
             <GoogleMark /> Sign in with Google
@@ -237,72 +286,48 @@ export default function Stats() {
   const clicked = rows.filter((r) => r.clicks?.length).length
   const reach = SECTIONS.map(([s]) => [s, rows.filter((r) => r.sections?.includes(s)).length])
   const phones = rows.filter((r) => r.device === 'phone').length
-  const rangeName = RANGES.find(([k]) => k === range)[1].toLowerCase()
+
+  const pick = (k) => setCountry(country === k ? null : k)
 
   return (
     <Shell>
-      <div className="st-wrap">
-        <header className="st-head">
-          <div className="st-title">
-            <img src="/favicon.svg" alt="" width="40" height="40" />
-            <div>
-              <h1>Visitors</h1>
-              <p className="st-muted">{data ? `${data.total} visits since 3 Dec 2026` : 'Loading…'}</p>
+      <header className="st-head">
+        <a className="st-home" href="/"><img src="/favicon.svg" alt="" width="34" height="34" />Back to the site</a>
+        <div className="st-actions">
+          <button type="button" onClick={load} disabled={busy || user.email === 'demo'}>{busy ? 'Refreshing' : 'Refresh'}</button>
+          <button type="button" onClick={() => signOut(auth)}>Sign out</button>
+        </div>
+      </header>
+      <div className="st-sky">
+        <div className="st-count">
+          <h1><b>{data ? n : '–'}</b> {n === 1 ? 'visit' : 'visits'}{country ? ` from ${country}` : ''}</h1>
+          <p className="st-muted">{data ? `${data.total} in all since 3 Dec 2026` : 'Loading…'}</p>
+          <div className="st-filters">
+            <div className="st-seg" role="group" aria-label="Time range">
+              {RANGES.map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={range === k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>
+                  {label}
+                </button>
+              ))}
             </div>
-          </div>
-          <div className="st-actions">
-            <button type="button" className="st-icon" onClick={load} disabled={busy || user.email === 'demo'} title="Refresh" aria-label="Refresh">
-              <span className={busy ? 'spin' : ''}>↻</span>
-            </button>
-            <a className="st-icon" href="/" title="Back to site" aria-label="Back to site">↗</a>
-            <button type="button" className="st-icon" onClick={() => signOut(auth)} title="Sign out" aria-label="Sign out">⏻</button>
-          </div>
-        </header>
-
-        <div className="st-filters">
-          <div className="st-seg" role="tablist" aria-label="Time range">
-            {RANGES.map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={range === k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {country && (
-            <button type="button" className="st-chip" onClick={() => setCountry(null)}>
-              {country} <span aria-hidden="true">✕</span>
-            </button>
-          )}
-        </div>
-
-        {error && <p className="st-error">{error}</p>}
-
-        <div className="st-tiles">
-          <div className="st-card st-tile">
-            <span className="st-kicker">Visits</span>
-            <span className="st-big">{data ? n : '–'}</span>
-            <span className="st-sub">{rangeName}{country ? ` · ${country}` : ''}</span>
-          </div>
-          <div className="st-card st-tile">
-            <span className="st-kicker">Avg. time on site</span>
-            <span className="st-big">{data ? duration(avg) : '–'}</span>
-            <span className="st-sub">{engaged} stayed 30s or more</span>
-          </div>
-          <div className="st-card st-tile">
-            <span className="st-kicker">Read to the end</span>
-            <span className="st-big">{data ? `${pct(toEnd, n)}%` : '–'}</span>
-            <span className="st-sub">{toEnd} reached Contact</span>
-          </div>
-          <div className="st-card st-tile">
-            <span className="st-kicker">Clicked something</span>
-            <span className="st-big">{data ? `${pct(clicked, n)}%` : '–'}</span>
-            <span className="st-sub">{clicked} of {n} visits</span>
+            {country && <button type="button" className="st-chip" onClick={() => setCountry(null)}>Show all countries</button>}
           </div>
         </div>
+        <VisitorMap rows={inRange} picked={country} onPick={pick} />
+      </div>
+      <div className="st-wrap">
+        {error && <p className="st-error" role="alert">{error}</p>}
+
+        <dl className="st-facts">
+          <div><dt>Average time on the site</dt><dd>{data ? duration(avg) : '–'}</dd><dd className="st-muted">{engaged} stayed 30 seconds or more</dd></div>
+          <div><dt>Read to the end</dt><dd>{data ? `${pct(toEnd, n)}%` : '–'}</dd><dd className="st-muted">{toEnd} reached Contact</dd></div>
+          <div><dt>Clicked something</dt><dd>{data ? `${pct(clicked, n)}%` : '–'}</dd><dd className="st-muted">{clicked} of {n} visits</dd></div>
+        </dl>
 
         {data && <Daily rows={(data.rows || []).filter((r) => !country || r.country === country)} from={from} />}
 
         {data && n === 0 ? (
-          <section className="st-card st-zero">
+          <section className="st-zero">
             <h2>Nothing here yet</h2>
             <p className="st-muted">
               {data.total === 0
@@ -315,21 +340,17 @@ export default function Stats() {
             <div className="st-grid">
               <Bars title="How far they got" items={reach} total={n} percent empty="" />
               <Bars title="What they clicked" items={tally(rows, (r) => r.clicks)} empty="No clicks yet." />
-              <Bars title="Countries" items={tally(rows, (r) => r.country)} empty="No countries yet." onPick={(k) => setCountry(country === k ? null : k)} picked={country} />
+              <Bars title="Countries" items={tally(rows, (r) => r.country)} empty="No countries yet." onPick={pick} picked={country} />
               <Bars title="Cities" items={tally(rows, (r) => r.city && `${r.city}${r.cc ? `, ${r.cc}` : ''}`)} empty="No cities yet." />
               <Bars title="Came from" items={tally(rows, (r) => r.ref || 'Direct or shared link')} empty="Nothing yet." />
-              <Bars title={`Devices · ${pct(phones, n)}% phone`} items={tally(rows, (r) => (r.os ? `${r.browser} · ${r.os}` : r.device))} empty="Nothing yet." />
+              <Bars title="Devices" note={`${pct(phones, n)}% on a phone`} items={tally(rows, (r) => (r.os ? `${r.browser} on ${r.os}` : r.device))} empty="Nothing yet." />
             </div>
 
-            <section className="st-card">
-              <div className="st-daily-head">
-                <h2>Latest visits</h2>
-                <span className="st-muted">{Math.min(50, n)} of {n}</span>
-              </div>
+            <section>
+              <h2>Latest visits<small>{Math.min(50, n)} of {n}</small></h2>
               <ul className="st-latest">
                 {rows.slice(0, 50).map((r) => (
                   <li key={r.id}>
-                    <span className="st-cc">{r.cc || '··'}</span>
                     <div className="st-who">
                       <span className="st-place">{r.city ? `${r.city}, ` : ''}{r.country}</span>
                       <span className="st-meta">
@@ -337,7 +358,7 @@ export default function Stats() {
                           r.os ? `${r.browser} on ${r.model || r.os}` : r.device,
                           r.screen,
                           r.ref && `from ${r.ref}`,
-                        ].filter(Boolean).join(' · ')}
+                        ].filter(Boolean).join(', ')}
                       </span>
                       {r.clicks?.length > 0 && (
                         <span className="st-clicks">{r.clicks.map((c) => <i key={c}>{c}</i>)}</span>
@@ -362,7 +383,7 @@ export default function Stats() {
             </section>
           </>
         )}
-        <p className="st-foot">One visit = one browser on one day · time counts only while the page is on screen · this browser is not counted</p>
+        <p className="st-foot">One visit is one browser on one day. Time counts only while the page is on screen. This browser is not counted.</p>
       </div>
     </Shell>
   )

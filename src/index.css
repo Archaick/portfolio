@@ -32,14 +32,21 @@ img { max-width: 100%; }
 .soft { color: var(--soft); }
 
 /* ---------- The Earth ---------- */
-.space, .space-still { position: fixed; inset: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; overflow: hidden; background: #000; }
-.space-still { z-index: -2; background: #000 url('./assets/earth/still-wide.webp') center / cover no-repeat; }
-.space { animation: arrive 0.8s both; }
+/* .space-dawn: the Sun over the Earth's edge, there with the headline while the 3D Earth is on its way */
+.space, .space-still, .space-dawn { position: fixed; inset: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; overflow: hidden; background: #000; }
+.space-still { z-index: -2; background: #000 url('./assets/earth/still-wide.webp') center top / cover no-repeat; }
+.space { background: none; }
+.space-dawn { z-index: -2; }
+.space-dawn i { position: absolute; border-radius: 50%; }
+.dawn-glare { animation: burst 0.9s cubic-bezier(0.16, 0.8, 0.3, 1) both; }
+.dawn-rim { filter: blur(2px); animation: arrive 0.9s both; }
+.dawn-earth { background: radial-gradient(circle at 60% 40%, #0b0c0e, #040506 75%); }
+@keyframes burst { from { opacity: 0; transform: scale(0.25); } }
 @keyframes arrive { from { opacity: 0; } }
 .space-canvas { position: absolute; inset: 0; }
 .space-canvas canvas { display: block; width: 100%; height: 100%; }
 /* the words' side of the sky is kept a little darker */
-.space::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.3) 40%, transparent 62%); }
+.space::after, .space-dawn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.3) 40%, transparent 62%); }
 .place { position: absolute; z-index: 1; left: 0; top: 0; opacity: 0; margin-top: -0.8em; padding-left: 16px; font-size: 0.92rem; font-weight: 400; white-space: nowrap; text-shadow: 0 0 10px #000, 0 0 3px #000; will-change: transform; }
 
 /* ---------- The bar ---------- */
@@ -157,7 +164,7 @@ img { max-width: 100%; }
 }
 @media (max-width: 899px) {
   .space-still { background-image: url('./assets/earth/still-tall.webp'); }
-  .space::after { background: linear-gradient(0deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.42) 50%, rgba(0, 0, 0, 0.1) 78%); }
+  .space::after, .space-dawn::after { background: linear-gradient(0deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.42) 50%, rgba(0, 0, 0, 0.1) 78%); }
 }
 @media (max-width: 640px) {
   .hero h1 { font-size: min(2.35rem, 9.6vw); max-width: none; }

@@ -1,56 +1,11 @@
 import * as THREE from "three";
-import { CLOUDS, DIR, NOISE } from "./earthNoise";
 
 /*
  * What makes the hero's Earth look seen from space (22 Dec 2026): neutral black instead of navy,
  * a thin layer of air, a weather of clouds, and sunlight that reddens where it grazes the Earth.
- * The clouds and the Milky Way are drawn once on the graphics card into textures when the film
- * starts, so they cost no download and next to nothing per frame.
+ * The clouds and the Milky Way are pictures (assets/earth), made once with the shaders of commit
+ * 4f3a027: drawing them on each visit froze the page for seconds on its first opening.
  */
-
-// the Milky Way: a dim uneven band, warmer at its heart, split by dark dust
-const GALAXY = `uniform vec3 uPole; uniform vec3 uHeart; void main(){
-  vec3 p = dirOf(vUv); float b = dot(p, uPole); float heart = pow(max(dot(p, uHeart), 0.0), 3.0);
-  float n = fbm(p * 9.0 + 4.0), m = fbm(p * 34.0 + 9.0);
-  float band = exp(-pow(b / (0.13 + 0.09 * heart), 2.0)) * (0.15 + 2.2 * n * n * n * 2.0) * (0.35 + 1.3 * m * m * 2.0);
-  float dust = smoothstep(0.42, 0.58, fbm(p * 11.0 + 31.0)) * exp(-pow(b / 0.1, 2.0));
-  vec3 c = mix(vec3(0.62, 0.68, 0.85), vec3(1.0, 0.90, 0.84), 0.2 + 0.4 * heart);
-  gl_FragColor = vec4(c * band * (1.0 - 0.9 * dust) * (0.0022 + 0.0030 * heart), 1.0);
-}`;
-
-function bake(renderer, width, body, uniforms = {}) {
-  const target = new THREE.WebGLRenderTarget(width, width / 2, {
-    type: THREE.HalfFloatType,
-    generateMipmaps: true,
-    minFilter: THREE.LinearMipmapLinearFilter,
-    magFilter: THREE.LinearFilter,
-    wrapS: THREE.RepeatWrapping,
-    depthBuffer: false,
-  });
-  target.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const quad = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.ShaderMaterial({
-      depthTest: false,
-      depthWrite: false,
-      uniforms,
-      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-      fragmentShader: "varying vec2 vUv;\n" + NOISE + DIR + body,
-    })
-  );
-  quad.frustumCulled = false;
-  const scene = new THREE.Scene();
-  scene.add(quad);
-  renderer.setRenderTarget(target);
-  renderer.render(scene, new THREE.Camera());
-  renderer.setRenderTarget(null);
-  quad.geometry.dispose();
-  quad.material.dispose();
-  return target;
-}
-
-export const bakeClouds = (renderer, width) => bake(renderer, width, CLOUDS);
-export const bakeGalaxy = (renderer, width, pole, heart) => bake(renderer, width, GALAXY, { uPole: { value: pole }, uHeart: { value: heart } });
 
 // light to screen, as film does it: bright light rolls off to white, and a grain too fine to see hides the steps
 const FILM = `
@@ -143,7 +98,7 @@ export function airMaterial(light) {
   });
 }
 
-/** The sky behind everything: black space and the Milky Way. */
+/** The sky behind everything: black space and the Milky Way (its picture holds the root of the light, times 60). */
 export function skyMaterial(galaxy) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -151,7 +106,7 @@ export function skyMaterial(galaxy) {
     depthTest: false,
     uniforms: { map: { value: galaxy } },
     vertexShader: WORLD_VS,
-    fragmentShader: "uniform sampler2D map; varying vec3 vP; varying vec2 vUv;\n" + FILM + "void main(){ gl_FragColor = vec4(film(texture2D(map, vUv).rgb + vec3(0.00035, 0.0004, 0.0006)), 1.0); }",
+    fragmentShader: "uniform sampler2D map; varying vec3 vP; varying vec2 vUv;\n" + FILM + "void main(){ gl_FragColor = vec4(film(pow(texture2D(map, vUv).rgb, vec3(2.0)) / 60.0 + vec3(0.00035, 0.0004, 0.0006)), 1.0); }",
   });
 }
 

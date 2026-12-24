@@ -1,14 +1,17 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { PAST, TILT, fitHero } from './fit'
 import earthWhole from '../assets/earth/earth-night.webp'
 import earthNear from '../assets/earth/earth-night-tour.webp'
-import { airMaterial, bakeClouds, bakeGalaxy, earthMaterial, glareTexture, skyMaterial, starField } from './spaceShaders'
+import cloudsPicture from '../assets/earth/clouds.webp'
+import galaxyPicture from '../assets/earth/milky-way.webp'
+import { airMaterial, earthMaterial, glareTexture, skyMaterial, starField } from './spaceShaders'
 
 // One Earth behind the whole page: night, lit by its cities (NASA Black Marble 2016, public
 // domain), with clouds, air and a Sun computed on top. Each section of the page has its own view
 // of it, and scrolling from one section to the next is the camera's flight between the two.
-// The page opens with the Sun breaking over the Earth's edge behind Saudi Arabia; its light travels
-// on to Jakarta and the cities come on as it passes. Scrolling away leaves the opening at once.
+// The page opens with the Sun over the Earth's edge behind Saudi Arabia; its light travels on to
+// Jakarta and the cities come on as it passes. Scrolling away leaves the opening at once.
 
 const RIYADH = [24.71, 46.68]
 const JAKARTA = [-6.2, 106.85]
@@ -38,38 +41,21 @@ const VIEWS = {
 // names: the two ends of the line are named; west: the Sun is at the Earth's western edge
 for (const view of Object.values(VIEWS)) { view.names ??= 0; view.west ??= 0 }
 const KEYS = Object.keys(VIEWS.hero)
-const OPENING = 5 // seconds
+const OPENING = 3.8 // seconds
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const smooth = (x) => x * x * (3 - 2 * x)
 const during = (t, from, to) => smooth(clamp((t - from) / (to - from)))
 
-/** The first screen's view, `t` seconds into the opening. */
+/** The first screen's view, `t` seconds into the opening. The Sun is already up (Dawn.jsx). */
 function heroAt(t, out) {
   const end = VIEWS.hero
-  const turn = 1 - during(t, 0, 4.6)
-  const rise = 0.14 * (1 - during(t, 0, 2.6))
   return Object.assign(out, end, {
-    lon: end.lon - 24 * turn,
-    y: end.y + rise,
-    ny: end.ny + rise,
-    dawn: during(t, 0.2, 2.1),
-    names: during(t, 2, 2.7),
-    line: during(t, 2.5, 4.8),
-    dim: during(t, -0.2, 0.5),
+    lon: end.lon - 24 * (1 - during(t, 0, 3.8)),
+    names: during(t, 0.9, 1.5),
+    line: during(t, 1.2, 3.5),
+    dim: during(t, 0, 0.8),
   })
-}
-
-/** Fits the first screen's Earth to the window: a wide horizon, with the Sun, Saudi Arabia and Jakarta clear of the words. */
-function fitHero({ w, h, narrow }) {
-  const head = document.querySelector('.hero h1')
-  const words = head ? head.getBoundingClientRect().top + window.scrollY : h * 0.5
-  const sunY = narrow ? 104 : Math.max(112, h * 0.165)
-  // how large it is drawn, in pixels from its middle to its edge
-  const r = narrow ? Math.max(150, Math.min(w * 0.72, (words - 46 - sunY) / 0.6)) : Math.min(h * 0.74, w * 0.36)
-  const dist = Math.hypot(1, h / (2 * Math.tan(THREE.MathUtils.degToRad(16)) * r))
-  const y = (sunY + 0.89 * r) / h - 0.5
-  Object.assign(VIEWS.hero, { dist: narrow ? dist / 1.3 : dist, y, ny: y })
 }
 
 /** A point on the globe for a latitude and longitude, matching the picture. */
@@ -105,9 +91,11 @@ function glowTexture(stops) {
   return tex
 }
 
-export default function Space({ onFail }) {
+export default function Space({ onReady, onFail }) {
   const host = useRef(null)
   const labels = useRef({})
+  const ready = useRef(onReady)
+  ready.current = onReady
   const failed = useRef(onFail)
   failed.current = onFail
 
@@ -131,32 +119,33 @@ export default function Space({ onFail }) {
     let gone = false
     let id = 0
     const loader = new THREE.TextureLoader()
-    const picture = (src) => {
+    const picture = (src, colour = THREE.SRGBColorSpace) => {
       const tex = loader.load(src, () => {
         loaded += 1
         // the shaders are prepared in the background, so the page never freezes for them
-        if (loaded === 2 && !gone) renderer.compileAsync(scene, camera).then(begin, begin)
+        if (loaded === 4 && !gone) renderer.compileAsync(scene, camera).then(begin, begin)
       })
-      tex.colorSpace = THREE.SRGBColorSpace
+      tex.colorSpace = colour
+      tex.wrapS = THREE.RepeatWrapping
       tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
       return tex
     }
 
     const light = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uAmt: { value: 0 }, uFront: { value: 2 } }
-    const clouds = bakeClouds(renderer, wide ? 2048 : 1024)
+    const clouds = picture(cloudsPicture, THREE.NoColorSpace)
     const behind = onGlobe(2, 270).normalize()
     const across = new THREE.Vector3(0, 1, 0).cross(behind).normalize().applyAxisAngle(behind, 0.6)
     const pole = new THREE.Vector3().crossVectors(behind, across).normalize()
-    const galaxy = bakeGalaxy(renderer, wide ? 2048 : 1024, pole, behind)
-    const space = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), skyMaterial(galaxy.texture))
+    const galaxy = picture(galaxyPicture, THREE.NoColorSpace)
+    const space = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), skyMaterial(galaxy))
     space.renderOrder = -2
     scene.add(space, starField(wide ? 18000 : 9000, pole, renderer.getPixelRatio()))
 
     const rad = THREE.MathUtils.degToRad
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128), earthMaterial(picture(earthWhole), clouds.texture, light)))
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128), earthMaterial(picture(earthWhole), clouds, light)))
     scene.add(new THREE.Mesh(
       new THREE.SphereGeometry(1.0006, 256, 128, rad(PATCH.lon0 + 180), rad(PATCH.lon1 - PATCH.lon0), rad(90 - PATCH.lat0), rad(PATCH.lat0 - PATCH.lat1)),
-      earthMaterial(picture(earthNear), clouds.texture, light, [(PATCH.lon0 + 180) / 360, (PATCH.lat1 + 90) / 180, (PATCH.lon1 - PATCH.lon0) / 360, (PATCH.lat0 - PATCH.lat1) / 180]),
+      earthMaterial(picture(earthNear), clouds, light, [(PATCH.lon0 + 180) / 360, (PATCH.lat1 + 90) / 180, (PATCH.lon1 - PATCH.lon0) / 360, (PATCH.lat0 - PATCH.lat1) / 180]),
     ))
     scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.07, 128, 96), airMaterial(light)))
 
@@ -217,7 +206,8 @@ export default function Space({ onFail }) {
       Object.assign(size, { w, h, narrow })
       renderer.setSize(w, h, false)
       camera.aspect = w / h
-      fitHero(size)
+      const { dist, cy } = fitHero(w, h)
+      Object.assign(VIEWS.hero, { dist: narrow ? dist / 1.3 : dist, y: cy / h - 0.5, ny: cy / h - 0.5 })
     }
     resize()
     document.fonts?.ready.then(() => { if (!gone) resize() }) // the headline takes its final height
@@ -250,25 +240,26 @@ export default function Space({ onFail }) {
       camera.updateMatrixWorld()
 
       const dawn = c.dawn
-      const beyond = -0.03 + 0.045 * smooth(dawn) // radians past the Earth's edge: hidden, then clear
+      const beyond = -0.03 + (0.03 + PAST) * smooth(dawn) // radians past the Earth's edge: hidden, then clear
       const a = Math.asin(1 / camera.position.length()) + beyond
       fwd.copy(camera.position).negate().normalize()
       right.setFromMatrixColumn(camera.matrixWorld, 0)
       up.setFromMatrixColumn(camera.matrixWorld, 1)
-      const tilt = (size.narrow ? 1.12 : 0.85) + c.west * (size.narrow ? 0.93 : 1.2) // where on the edge: up and to the left on the first screen, to the right after it
+      const right0 = size.narrow ? 1.12 : 0.85
+      const tilt = right0 + c.west * (TILT - right0) // where on the edge: up and to the left on the first screen, to the right after it
       v.copy(right).multiplyScalar(Math.cos(tilt)).addScaledVector(up, Math.sin(tilt)).multiplyScalar(Math.sin(a)).addScaledVector(fwd, Math.cos(a)).normalize()
       disc.position.copy(camera.position).addScaledVector(v, AWAY)
       glare.position.copy(disc.position)
       const shine = clamp((dawn - 0.4) / 0.6)
       disc.material.opacity = shine
-      // it flares as it breaks over the edge, then breathes a little
-      const flare = c.west * (0.45 * Math.exp(-(((opened - 1.9) / 0.5) ** 2)) + 0.05 * Math.sin(clock * 0.9))
+      // it flares as its light sets out, then breathes a little
+      const flare = c.west * (0.4 * Math.exp(-(((opened - 1.1) / 0.45) ** 2)) + 0.05 * Math.sin(clock * 0.9))
       glare.scale.setScalar(AWAY * (0.7 + 0.5 * shine) * (1 + flare))
       glare.material.opacity = shine
       light.uSun.value.copy(disc.position).normalize()
       light.uAmt.value = 0.5 + 0.5 * dawn
       // how far east the cities have come on, across the picture of the Earth
-      light.uFront.value = opened < OPENING ? 0.48 + 0.6 * during(opened, 1.7, 4.9) + (1 - c.west) : 2 // all of them, away from the first screen
+      light.uFront.value = opened < OPENING ? 0.48 + 0.6 * during(opened, 0.6, 3.6) + (1 - c.west) : 2 // all of them, away from the first screen
       light.uMoon.value.copy(right).multiplyScalar(-0.75).addScaledVector(up, 0.6).addScaledVector(fwd, -0.55).normalize()
 
       const drawn = clamp(c.line * 1.1)
@@ -336,6 +327,7 @@ export default function Space({ onFail }) {
     function begin() {
       if (gone) return
       begun = true
+      ready.current?.()
       paint(0)
       run()
     }

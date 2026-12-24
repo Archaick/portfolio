@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { geoEquirectangular, geoPath } from "d3-geo";
 import { COUNTRIES } from "./countries";
 import { NOISE } from "./earthNoise";
-import { bakeClouds } from "./spaceShaders";
+import cloudsPicture from "../assets/earth/clouds.webp";
 import earthWhole from "../assets/earth/earth-night.webp";
 import earthTour from "../assets/earth/earth-night-tour.webp";
 
@@ -195,30 +195,30 @@ export default function SpaceEarth({ view, size, scale, sun, skyAt, onReady }) {
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the shader already writes screen colours
     el.appendChild(renderer.domElement);
     const wide = window.innerWidth >= 900;
-    const clouds = bakeClouds(renderer, wide ? 2048 : 1024);
     const ground = groundTexture(wide ? 4096 : 2048);
     let loaded = 0;
     let gone = false;
     let begun = false;
     let tooSlow = false;
     const loader = new THREE.TextureLoader();
-    const picture = (src, repeat) => {
+    const picture = (src, repeat, colour = THREE.SRGBColorSpace) => {
       const tex = loader.load(src, () => {
         loaded += 1;
         // the shader is prepared in the background, so the page never freezes for it
-        if (loaded === 2 && !gone) renderer.compileAsync(scene, camera).then(begin, () => {});
+        if (loaded === 3 && !gone) renderer.compileAsync(scene, camera).then(begin, () => {});
       });
-      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.colorSpace = colour;
       if (repeat) tex.wrapS = THREE.RepeatWrapping;
       return tex;
     };
     ground.wrapS = THREE.RepeatWrapping;
     ground.anisotropy = 4;
+    const clouds = picture(cloudsPicture, true, THREE.NoColorSpace);
     const uniforms = {
       uNight: { value: picture(earthWhole, true) },
       uNear: { value: picture(earthTour, false) },
       uGround: { value: ground },
-      uClouds: { value: clouds.texture },
+      uClouds: { value: clouds },
       uPatch: { value: new THREE.Vector4(...PATCH) },
       uTurn: { value: new THREE.Matrix3() },
       uSize: { value: new THREE.Vector2(1, 1) },
